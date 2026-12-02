@@ -99,6 +99,7 @@ function netNslookup(d,t){
 var NO_ADAPTER_MSG="The operation failed as no adapter is in the state permissible for this operation.";
 /* cmd commands for the laptop's network. Returns the output lines, or null when the line is not one of these. */
 function netCmd(d,raw){
+  if(typeof fxCmd==="function"){var fo=fxCmd(d,raw);if(fo){return fo;}}
   var c=raw.toLowerCase().replace(/\s+/g," ").trim(),parts=raw.trim().split(/\s+/),r,n,L,t;
   if(c==="ipconfig"||c==="ipconfig /all"){netLog(d,c==="ipconfig"?"ip":"ipall");return netIpconfig(d,c==="ipconfig /all");}
   if(c==="ipconfig /flushdns"){netLog(d,"flush");return ["Windows IP Configuration","","Successfully flushed the DNS Resolver Cache."];}
@@ -147,7 +148,7 @@ function netPs(d,c,target){
 }
 
 /* =============== INTERVIEW PRACTICE TICKETS (s15 to s21) =============== */
-var NET_TICKETS=["s15","s16","s17","s18","s19","s20","s21"];
+var NET_TICKETS=["s15","s16","s17","s18","s19","s20","s21","s22","s23","s24","s25","s26","s27","s28","s29"];
 function netTicketDev(){return D("d3");}
 /* Who the laptop belongs to, and how a technician reaches it. bench: the spare laptop on your desk, signed out, you use LocalAdmin.
    desk: you are at the user's desk and they are signed in. remote: you connect with the remote support tool. A laptop with no internet cannot be reached remotely, so those are desk visits. */
@@ -158,8 +159,17 @@ var NET_CASES={
   s18:{mode:"desk",who:"Sam Rivera",first:"Sam",pc:"SAM-LT01"},
   s19:{mode:"remote",who:"Alex Kim",first:"Alex",pc:"ALEX-LT01"},
   s20:{mode:"remote",who:"Taylor Brooks",first:"Taylor",pc:"TAYLOR-LT01"},
-  s21:{mode:"desk",who:"Casey Morgan",first:"Casey",pc:"CONTRACTOR-LT03"}
+  s21:{mode:"desk",who:"Casey Morgan",first:"Casey",pc:"CONTRACTOR-LT03"},
+  s22:{mode:"remote",who:"Morgan Diaz",first:"Morgan",pc:"MORGAN-LT01"},
+  s23:{mode:"remote",who:"Riley Chen",first:"Riley",pc:"RILEY-LT01"},
+  s24:{mode:"remote",who:"Avery Stone",first:"Avery",pc:"AVERY-LT01"},
+  s25:{mode:"remote",who:"Drew Foster",first:"Drew",pc:"DREW-LT01"},
+  s26:{mode:"remote",who:"Quinn Ellis",first:"Quinn",pc:"QUINN-LT01"},
+  s27:{mode:"remote",who:"Reese Nolan",first:"Reese",pc:"REESE-LT01"},
+  s28:{mode:"remote",who:"Jamie Cole",first:"Jamie",pc:"JAMIE-LT01"},
+  s29:{mode:"remote",who:"Parker Hayes",first:"Parker",pc:"PARKER-LT01"}
 };
+function netModeLabel(id){var c=NET_CASES[id];return c&&c.mode==="remote"?"Remote session":"At the desk";}
 var NET_USER_PW="User#2026";
 /* Take the learner where this ticket's work happens: the remote support tool for a remote ticket, otherwise the laptop. */
 function netGoToTicket(id){
@@ -177,6 +187,7 @@ function netScenarioSetup(id){
   var pc=NET_CASES[id];
   if(pc){v.persona={id:id,mode:pc.mode,who:pc.who,first:pc.first,pc:pc.pc};d.name=pc.pc;
     if(pc.mode!=="bench"){v.locals.push({name:pc.first,pw:NET_USER_PW,admin:false});v.cur={kind:"local",name:pc.first};v.stage="desktop";}}
+  if(typeof fxSetup==="function"&&FX_TICKETS.indexOf(id)>-1){fxSetup(id,d,v);}
   if(id==="s15"){n.mode="static";n.sIp="192.168.1.50";n.sMask="255.255.255.0";n.sGw="192.168.1.1";n.dnsMode="manual";n.dnsManual="192.168.1.1";n.lease=null;}
   if(id==="s16"){n.env.dhcp=false;n.lease=null;}
   if(id==="s17"){n.driver="error43";n.driverVer="22.200.0.1";n.prevDriver="22.150.0.3";n.lease=null;}
@@ -199,6 +210,7 @@ function netNoteChecks(id){
   };
 }
 function netScenarioSteps(id){
+  if(typeof FX_TICKETS!=="undefined"&&FX_TICKETS.indexOf(id)>-1){return fxSteps(id);}
   var d=netTicketDev(),nv=netView(d),n=nv.n,l=n.log||{},c;
   if(id==="s15"){return [["Laptop set to obtain an IP address automatically",n.mode==="dhcp"],["DNS set to automatic",n.dnsMode==="auto"],["Internet and websites work",nv.nameOk]];}
   if(id==="s16"){c=netNoteChecks(id);

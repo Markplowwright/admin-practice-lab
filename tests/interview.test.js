@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {JSDOM}=require("jsdom"),fs=require("fs"),path=require("path");
 const root=path.join(__dirname,"..");
-const files=["state.js","ui.js","rules.js","ad.js","entra.js","m365.js","exchange.js","intune.js","vm.js","net.js","netui.js","devmgr.js","remote.js","procure.js","kb.js","guide.js","shell.js","mobile.js","render.js","analytics.js"];
+const files=["state.js","ui.js","rules.js","ad.js","entra.js","m365.js","exchange.js","intune.js","vm.js","net.js","netui.js","fixit.js","devmgr.js","remote.js","procure.js","kb.js","guide.js","shell.js","mobile.js","render.js","analytics.js"];
 function lab(){
   const html="<!doctype html><html><head></head><body data-portal=\"m365\"><div id=\"app\"></div><div id=\"intro\"></div><div id=\"pop\" hidden></div><div id=\"modal\" hidden></div><div id=\"toast\" hidden></div>"+
     files.map(n=>"<script>"+fs.readFileSync(path.join(root,"js",n),"utf8").replace(/<\/script/gi,"<\\/script")+"</script>").join("")+"</body></html>";
@@ -14,11 +14,11 @@ function ev(w,code){return w.eval(code);}
 function start(w,id){ev(w,'A.startScenario({id:"'+id+'"})');ev(w,'ensureVm(D("d3")).cur={kind:"local",name:"LocalAdmin"}');}
 function runC(w,line){return ev(w,'netCmd(D("d3"),'+JSON.stringify(line)+')');}
 function doneOf(w,id){return ev(w,'scenarioDone("'+id+'")');}
-test("seven interview tickets exist and count toward Level 7",()=>{
+test("fifteen interview tickets exist and count toward Level 7",()=>{
   const w=lab();
-  assert.equal(ev(w,'SCENARIOS.length'),21);
+  assert.equal(ev(w,'SCENARIOS.length'),29);
   const lv=ev(w,'JSON.stringify(levelsView().map(function(L){return [L.n,L.tot]}))');
-  const l7=JSON.parse(lv).find(x=>x[0]===7);assert.equal(l7[1],7);
+  const l7=JSON.parse(lv).find(x=>x[0]===7);assert.equal(l7[1],15);
   const l5=JSON.parse(lv).find(x=>x[0]===5);assert.ok(l5[1]>=14);
   assert.equal(ev(w,'levelsView().length'),7);
 });

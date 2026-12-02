@@ -241,7 +241,9 @@ function desktopHtml(d){
   else if(v.app==="portal"){win=portalHtml(d);}
   else if(v.app==="ncpa"){win=ncpaHtml(d);}
   else if(v.app==="devmgr"){win=devmgrHtml(d);}
+  else if(typeof fxIsApp==="function"&&fxIsApp(v.app)){win=fxWin(d,v.app);}
   var apps=[["explorer","File Explorer","&#128193;"],["settings","Settings","&#9881;"],["terminal","Terminal","&gt;_"],["ncpa","Network Connections","&#127760;"],["devmgr","Device Manager","&#128421;"],["run","Run","&#9654;"]];
+  if(typeof fxApps==="function"){apps=apps.concat(fxApps(d));}
   if(enrolledOk(d)){apps.push(["portal","Company Portal"]);}
   var ia=installedApps(d),extra=ia.filter(function(n){return ["Microsoft Edge","Notepad","Windows Security","Company Portal"].indexOf(n)<0;});
   if(v.start){

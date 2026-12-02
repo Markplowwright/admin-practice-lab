@@ -6,7 +6,7 @@ const test = require("node:test");
 const { JSDOM, VirtualConsole } = require("jsdom");
 
 const root = path.join(__dirname, "..");
-const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
+const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "fixit.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
 
 function boot() {
   const html = "<!doctype html><html><head></head><body data-portal=\"m365\"><div id=\"app\"></div><div id=\"intro\"></div>" +
@@ -233,7 +233,7 @@ test("clicking map cards opens the matching tool", function () {
 test("with no ticket open the map has a ticket queue and Start opens that ticket", function () {
   const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render(); const d = w.document;
   assert.match(d.querySelector(".dock").textContent, /Ticket queue/);
-  assert.equal(d.querySelectorAll(".dock .tk").length, 21);
+  assert.equal(d.querySelectorAll(".dock .tk").length, 29);
   assert.ok(d.body.classList.contains("dock-open"));
   d.querySelector('.dock [data-a="startScenario"][data-id="s3"]').click();
   assert.equal(w.S.scenarios.active, "s3");
@@ -678,13 +678,13 @@ test("Level 7 buttons: a pinned mission no longer hides the ticket queue", funct
   w.A.go({ p: "learn", pg: "path" }); w.render();
   const sec = w.document.querySelector("#lvl-7");
   assert.ok(sec, "Level 7 section has an id to scroll to");
-  assert.equal(sec.querySelectorAll("[data-a=\"startNetTicket\"]").length, 7);
+  assert.equal(sec.querySelectorAll("[data-a=\"startNetTicket\"]").length, 15);
   w.A.ticketQueue({ n: 7 }); w.render();
   assert.equal(w.S.mission, null);
   assert.equal(w.document.querySelector(".dock").getAttribute("aria-label"), "Ticket queue");
   assert.match(w.document.querySelector("#tkl7").textContent, /Level 7: Interview practice/);
   assert.match(w.document.querySelector("#tkl5").textContent, /Level 5: Hybrid identity/);
-  assert.equal(w.document.querySelectorAll(".dock .tk").length, 21);
+  assert.equal(w.document.querySelectorAll(".dock .tk").length, 29);
 });
 
 test("starting a Level 7 ticket opens the spare laptop with the ticket pinned and the map outlines it", function () {
@@ -718,7 +718,7 @@ test("phone view: Learning Hub name and the Level 7 tickets are listed under Lev
   assert.match(w.phHome(), /Learning Hub/);
   const html = w.phLearn();
   assert.match(html, /Level 7: Interview practice/);
-  assert.equal((html.match(/data-s="tickets"/g) || []).length, 7);
+  assert.equal((html.match(/data-s="tickets"/g) || []).length, 15);
   assert.match(html, /#1054 /);
 });
 

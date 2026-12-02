@@ -100,10 +100,12 @@ function ticketNo(id){return 1039+parseInt(id.slice(1),10);}
 function pickerDock(){
   var h='<aside class="dock" aria-label="Ticket queue"><div class="dtop"><b>Ticket queue</b><span>'+SCENARIOS.filter(function(x){return S.scenarios.completed[x.id];}).length+' of '+SCENARIOS.length+' resolved</span></div>'+
     '<p class="dq">Pick a ticket to work. Each one is isolated, so your main lab progress is never changed.</p>';
-  var lastLv=0;
-  SCENARIOS.forEach(function(x){var done=!!S.scenarios.completed[x.id],lv=x.lvl||5;
-    if(lv!==lastLv){lastLv=lv;h+='<h4 class="tkl" id="tkl'+lv+'">Level '+lv+': '+esc(LEVELS.filter(function(L){return L.n===lv;})[0].name)+'</h4>';}
-    h+='<div class="tk"><div class="tkh"><b>#'+ticketNo(x.id)+' '+esc(x.title)+'</b></div><div class="tkb">'+badge(x.difficulty,x.difficulty==="Hard"?"bad":x.difficulty==="Medium"?"warn":"ok")+(done?badge("Resolved","ok"):"")+'</div><p>'+esc(x.ticket)+'</p>'+B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,d:{id:x.id}})+'</div>';});
+  var lastLv=0,lastMode="",l7=SCENARIOS.filter(function(x){return x.lvl===7;}),ordered=SCENARIOS.filter(function(x){return x.lvl!==7;}).concat(l7.filter(function(x){return netModeLabel(x.id)==="Remote session";}),l7.filter(function(x){return netModeLabel(x.id)!=="Remote session";}));
+  ordered.forEach(function(x){var done=!!S.scenarios.completed[x.id],lv=x.lvl||5;
+    if(lv!==lastLv){lastLv=lv;lastMode="";h+='<h4 class="tkl" id="tkl'+lv+'">Level '+lv+': '+esc(LEVELS.filter(function(L){return L.n===lv;})[0].name)+'</h4>';}
+    var mode=lv===7&&typeof netModeLabel==="function"?netModeLabel(x.id):"";
+    if(mode&&mode!==lastMode){lastMode=mode;h+='<h5 class="tkm">'+esc(mode)+'</h5>';}
+    h+='<div class="tk"><div class="tkh"><b>#'+ticketNo(x.id)+' '+esc(x.title)+'</b></div><div class="tkb">'+badge(x.difficulty,x.difficulty==="Hard"?"bad":x.difficulty==="Medium"?"warn":"ok")+(mode?badge(mode,"info"):"")+(done?badge("Resolved","ok"):"")+'</div><p>'+esc(x.ticket)+'</p>'+B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,d:{id:x.id}})+'</div>';});
   return h+'</aside>';
 }
 /* Interview practice tickets happen on the spare laptop, so say so and give a one-click way there. */

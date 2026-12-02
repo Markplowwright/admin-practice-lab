@@ -945,3 +945,13 @@ button.scard.link:focus-visible{outline:2px solid #0f6cbd;outline-offset:2px}
 .rlost{position:absolute;inset:0;z-index:9;background:#000c;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.rlost b{font-size:20px}
 .terminalwin .runas{padding:4px 8px;background:#f3f3f3}
 .uacdlg{width:420px}.uacdlg .small{color:#555}
+
+.l7g{margin:12px 0}.l7g h4{margin:0 0 2px}.dock h5.tkm{margin:10px 0 4px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+.fxwin .fxbody{padding:12px 16px;overflow:auto;flex:1;font-size:13px}.fxwin h4{margin:10px 0 6px}
+.fxbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fxbar .wbtn,.fxrow .wbtn{min-height:28px;padding:3px 10px;font-size:12px}
+.fxrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e1e5ea}
+.fxt{width:100%;border-collapse:collapse}.fxt th,.fxt td{text-align:left;padding:5px 8px;border-bottom:1px solid #e1e5ea}.fxt td.hot{color:#b3261e;font-weight:700}
+.fxcard{background:#fff;border:1px solid #d6dbe1;border-radius:6px;padding:8px 12px;margin:8px 0}
+.fxtabs{display:flex;gap:4px;border-bottom:1px solid #d6dbe1;margin-bottom:8px}.fxtabs button{border:0;background:none;padding:6px 12px;cursor:pointer}.fxtabs button.on{border-bottom:2px solid #0f6cbd;font-weight:700}
+.fxstatus{margin-top:10px;font-size:12px;color:#555}.fxmeter{height:12px;background:#dde3ea;border-radius:6px;overflow:hidden}.fxmeter i{display:block;height:100%;background:#c4452d}
+.fxok{color:#107c10;font-weight:700}.fxbad{color:#b3261e;font-weight:700}.fxhot{font-size:14px}
