@@ -150,8 +150,9 @@ function netPs(d,c,target){
 var NET_TICKETS=["s15","s16","s17","s18","s19","s20","s21"];
 function netTicketDev(){return D("d3");}
 function netScenarioSetup(id){
-  var d=netTicketDev(),v=ensureVm(d),n,nv;
-  v.net=freshNet(d);n=v.net;n.log={};
+  var d=netTicketDev(),v,n;
+  /* A ticket is a fresh session on the laptop: signed out, clean accounts, files, terminals and settings. The snapshot taken when the ticket started brings the learner's own laptop back on leaving. */
+  d.vm=freshVm(d);v=d.vm;v.net=freshNet(d);n=v.net;n.log={};
   if(!v.ssid){v.ssid="PlowLab-Staff";}
   if(id==="s15"){n.mode="static";n.sIp="192.168.1.50";n.sMask="255.255.255.0";n.sGw="192.168.1.1";n.dnsMode="manual";n.dnsManual="192.168.1.1";n.lease=null;}
   if(id==="s16"){n.env.dhcp=false;n.lease=null;}
