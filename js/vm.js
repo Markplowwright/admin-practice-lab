@@ -35,7 +35,7 @@ function ensureVm(d){
   if(!v.net){v.net=freshNet(d);}
   return v;
 }
-function curDev(){return D(S.page);}
+function curDev(){var se=S.portal==="remote"&&S.remote&&S.remote.sess;if(se&&se.persona){return D("d3");}return D(S.page);}
 function vmDevices(){return S.devices.filter(function(d){return d.autopilot||d.vm||d.spare;});}
 function ipFor(d){var n=0,i;for(i=0;i<d.serial.length;i++){n+=d.serial.charCodeAt(i);}return "192.168.20."+(20+n%200);}
 function guidFor(d){var h="",i,s=d.serial+"4f1e";for(i=0;i<32;i++){h+="0123456789abcdef"[(s.charCodeAt(i%s.length)*(i+7))%16];}return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20,32);}
@@ -44,7 +44,7 @@ function caOnAny(){return S.caPolicies.some(function(p){return p.state==="on";})
 function findUser(s){s=(s||"").trim().toLowerCase();if(!s){return null;}var parts=s.split("@"),p=parts[0];return live().filter(function(u){return u.upn===p&&(parts.length<2||parts[1]===DOMAIN);})[0]||null;}
 function vmLog(u,app,status,mfa,ca){S.logs.unshift({id:nid("l"),uid:u.id,when:"Just now",app:app,status:status,ip:"73.12.90.4",place:"Brooklyn, United States",ca:ca||"Not applied",mfa:mfa,odd:false});}
 function sessName(d){var v=d.vm;if(!v.cur){return "";}if(v.cur.kind==="local"){return v.cur.name;}var u=U(v.cur.uid);return u?u.name:"";}
-function isAdminSess(d){var v=d.vm;if(!v.cur){return false;}if(v.cur.kind==="work"){return v.cur.uid===d.joinUser;}var l=v.locals.filter(function(x){return x.name===v.cur.name;})[0];return !!l&&l.admin;}
+function isAdminSess(d){var v=d.vm;if(v.elev&&v.cur){return true;}if(!v.cur){return false;}if(v.cur.kind==="work"){return v.cur.uid===d.joinUser;}var l=v.locals.filter(function(x){return x.name===v.cur.name;})[0];return !!l&&l.admin;}
 function enrolledOk(d){return d.state==="enrolled";}
 
 function resetDevice(d){
@@ -251,14 +251,30 @@ function desktopHtml(d){
   }
   return '<div class="wall"></div><div class="dicons"><button type="button" class="dicon" data-a="vmOpen" data-app="explorer"><span class="sic">&#128187;</span>This PC</button><div class="dicon"><span class="sic">&#9851;</span>Recycle Bin</div>'+(enrolledOk(d)?'<button type="button" class="dicon" data-a="vmOpen" data-app="portal"><span class="sic">C</span>Company Portal</button>':'')+'</div>'+win+start+
    '<div class="taskbar"><div class="tcenter"><button type="button" class="tbtn starticon" data-a="vmStart" aria-label="Start" data-spot="Start">&#8862;</button><button type="button" class="tsearch" data-a="vmStart">&#128269; Search</button><button type="button" class="tbtn'+(v.app==="explorer"?' on':'')+'" data-a="vmOpen" data-app="explorer" aria-label="File Explorer">&#128193;</button><button type="button" class="tbtn'+(v.app==="settings"?' on':'')+'" data-a="vmOpen" data-app="settings" aria-label="Settings">&#9881;</button><button type="button" class="tbtn'+((v.app==="terminal"||v.app==="cmd")?' on':'')+'" data-a="vmOpen" data-app="terminal" aria-label="Windows Terminal">&gt;_</button></div><div class="ttray"><span class="trayicons">&#8963; '+(v.ssid?"&#9673;":"&#8856;")+' &#128266;</span><span>'+esc(v.ssid||"No network")+'<br>9:41 AM</span></div></div>'+
-   (v.dlg?'<div class="vmdlg">'+dlgInner(d)+'</div>':'')+runHtml(d);
+   (v.dlg?'<div class="vmdlg">'+dlgInner(d)+'</div>':'')+runHtml(d)+uacHtml(d);
 }
+/* ----- User Account Control: a standard user asks for an administrator's credentials ----- */
+function uacHtml(d){
+  var v=d.vm;if(!v.uac){return "";}
+  return '<div class="vmdlg"><div class="mssign uacdlg"><h3>User Account Control</h3><p><b>Do you want to allow this app to make changes to your device?</b></p><p class="small">To continue, type an administrator user name and password.</p>'+
+    vi("uacuser","User name","text","","vmUacOk")+vi("uacpw","Password","password","","vmUacOk")+(v.uac.err?'<div class="wmsg bad" role="alert">'+esc(v.uac.err)+'</div>':"")+'<div class="wbtns">'+wb("Yes","vmUacOk",{pri:1})+wb("No","vmUacNo")+'</div></div></div>';
+}
+/* a standard user in a ticket laptop gets the prompt, not a dead end */
+function vmAskElevate(d){var v=d.vm;if(vmPersona(d)&&v.cur&&!isAdminSess(d)){v.uac={err:""};S.vmIn.uacuser="";S.vmIn.uacpw="";return true;}return false;}
+A.vmUacOk=function(){
+  var d=curDev(),v=d.vm,u=(S.vmIn.uacuser||"").trim().toLowerCase(),pw=S.vmIn.uacpw||"";
+  var l=v.locals.filter(function(x){return x.admin&&x.name.toLowerCase()===u;})[0];
+  if(!l||l.pw!==pw){v.uac.err="The user name or password is incorrect.";return;}
+  v.elev=true;v.uac=null;S.vmIn.uacuser="";S.vmIn.uacpw="";S.flags.vmAdmin=true;toast("Approved. Windows now lets this session make changes. Try the action again.");
+};
+A.vmUacNo=function(){var v=curDev().vm;v.uac=null;};
+A.vmRunAs=function(){var d=curDev();if(isAdminSess(d)){toast("This session already has administrator rights.");return;}vmAskElevate(d);};
 A.vmStart=function(){var v=curDev().vm;v.start=!v.start;};
 A.vmOpen=function(ds){var v=curDev().vm;if(ds.app==="run"){v.run={err:""};S.vmIn.runcmd="";v.start=false;return;}if(ds.app==="ncpa"){A.vmNcLink();return;}if(ds.app==="devmgr"){var dd=curDev();vmLaunch(dd,"devmgmt.msc");dd.vm.start=false;return;}v.app=ds.app==="cmd"?"terminal":ds.app;v.start=false;v.msg="";if(ds.app==="settings"){v.setPage="about";}};
 A.vmClose=function(){var v=curDev().vm;v.app=null;v.dlg=null;v.run=null;v.nc=null;v.dm=null;v.msg="";};
 A.vmFake=function(ds){toast("Opened "+ds.n+" (simulated).");curDev().vm.start=false;};
-A.vmSignout=function(){var v=curDev().vm;v.stage="lock";v.cur=null;v.app=null;v.start=false;v.pick="";v.dlg=null;S.vmIn={};};
-A.vmRestart=function(){var d=curDev(),v=d.vm;netAfterRestart(d);v.run=null;v.nc=null;v.dm=null;v.stage="lock";v.cur=null;v.app=null;v.start=false;v.pick="";v.dlg=null;S.vmIn={};
+A.vmSignout=function(){var v=curDev().vm;v.elev=false;v.uac=null;v.stage="lock";v.cur=null;v.app=null;v.start=false;v.pick="";v.dlg=null;S.vmIn={};};
+A.vmRestart=function(){var d=curDev(),v=d.vm;v.elev=false;v.uac=null;netAfterRestart(d);v.run=null;v.nc=null;v.dm=null;v.stage="lock";v.cur=null;v.app=null;v.start=false;v.pick="";v.dlg=null;S.vmIn={};
   if(S.scenarios.active==="s7"&&d.secureChannel!==false){d.restartedAfterTrust=true;}
   if(d.join==="joined"&&d.state!=="enrolled"&&d.joinUser){var r=tryEnroll(d,U(d.joinUser));if(r.ok){toast("After restart, the laptop enrolled in Intune.");}}
 };
@@ -456,7 +472,7 @@ function runPowerShell(d,line){
 }
 function terminalHtml(d){
   var v=d.vm,shell=v.termShell||"cmd",hist=shell==="ps"?v.ps:v.cmd,prompt=shell==="ps"?psPrompt(d):cmdPrompt(d);
-  return '<div class="win cmdwin terminalwin">'+winChrome("Windows Terminal")+'<div class="termtabs"><button type="button" class="'+(shell==="cmd"?'on':'')+'" data-a="vmTermShell" data-shell="cmd">Command Prompt</button><button type="button" class="'+(shell==="ps"?'on':'')+'" data-a="vmTermShell" data-shell="ps">Windows PowerShell</button><span class="termplus">+</span></div><pre class="cmdout">'+esc(hist.join("\n"))+'</pre><div class="cmdin"><span>'+esc(prompt)+'</span><input type="text" data-vi="cmdin" data-enter="vmCmd" data-spot="dsregcmd /status|gpupdate /force|gpresult /r" autocomplete="off" aria-label="'+(shell==="ps"?"PowerShell":"Command Prompt")+' command" value="'+esc(S.vmIn.cmdin||"")+'" placeholder="'+(shell==="ps"?"Try: Get-NetIPConfiguration":"Try: ping 8.8.8.8")+'"><button type="button" class="wbtn pri" data-a="vmCmd">Run</button></div></div>';
+  return '<div class="win cmdwin terminalwin">'+winChrome(v.elev?"Administrator: Windows Terminal":"Windows Terminal")+(vmPersona(d)&&v.cur&&!isAdminSess(d)?'<div class="runas">'+wb("Run as administrator","vmRunAs")+'</div>':'')+'<div class="termtabs"><button type="button" class="'+(shell==="cmd"?'on':'')+'" data-a="vmTermShell" data-shell="cmd">Command Prompt</button><button type="button" class="'+(shell==="ps"?'on':'')+'" data-a="vmTermShell" data-shell="ps">Windows PowerShell</button><span class="termplus">+</span></div><pre class="cmdout">'+esc(hist.join("\n"))+'</pre><div class="cmdin"><span>'+esc(prompt)+'</span><input type="text" data-vi="cmdin" data-enter="vmCmd" data-spot="dsregcmd /status|gpupdate /force|gpresult /r" autocomplete="off" aria-label="'+(shell==="ps"?"PowerShell":"Command Prompt")+' command" value="'+esc(S.vmIn.cmdin||"")+'" placeholder="'+(shell==="ps"?"Try: Get-NetIPConfiguration":"Try: ping 8.8.8.8")+'"><button type="button" class="wbtn pri" data-a="vmCmd">Run</button></div></div>';
 }
 function cmdHtml(d){return terminalHtml(d);}
 A.vmTermShell=function(ds){var v=curDev().vm;v.termShell=ds.shell;S.vmIn.cmdin="";};
@@ -508,16 +524,26 @@ function vmStrip(d){
     '<button type="button" class="vmb'+(S.vmRef?' on':'')+'" data-a="vmRef" aria-expanded="'+(S.vmRef?"true":"false")+'">Practice notes</button><button type="button" class="vmb" data-a="vmReset">Reset this PC</button></div>';
 }
 A.vmRef=function(){S.vmRef=!S.vmRef;};
+function vmScreenHtml(d){
+  var v=ensureVm(d),scr=v.stage==="oobe"?oobeHtml(d):v.stage==="lock"?lockHtml(d):desktopHtml(d);
+  return '<div class="lwrap"><div class="lscale"><div class="vm" id="vmscreen">'+scr+'</div></div></div>';
+}
+/* Says whose laptop this is and how you are working on it. */
+function personaBar(d){
+  var p=vmPersona(d);if(!p){return "";}
+  var t=p.mode==="bench"?"Spare laptop on your bench":"At "+p.who+"'s desk";
+  var x=p.mode==="bench"?(p.who?p.who+" returned it. ":"")+"Nobody is signed in. Use the LocalAdmin account.":p.first+" is signed in as a standard user. When Windows asks for an administrator, use LocalAdmin (password under Practice notes).";
+  return '<div class="casebar"><b>'+esc(t)+'</b> <code>'+esc(p.pc)+'</code><span>'+esc(x)+'</span></div>';
+}
 function vmPage(){
   var d=curDev();
   if(!d||!(d.autopilot||d.vm||d.spare)){S.page="d2";d=D("d2");}
   var v=ensureVm(d);
   if(d.state==="wiping"){resetDevice(d);v=d.vm;toast("The Intune wipe command arrived. The laptop restarted into setup.");}
-  var scr=v.stage==="oobe"?oobeHtml(d):v.stage==="lock"?lockHtml(d):desktopHtml(d);
   var desk=d.kind==="desktop",pd=desk&&typeof P==="function"?P().devs.filter(function(x){return x.id===d.id||x.devId===d.id;})[0]:null;
-  var scrn='<div class="lwrap"><div class="lscale"><div class="vm" id="vmscreen">'+scr+'</div></div></div>';
+  var scrn=vmScreenHtml(d);
   var body=desk?vmDesk(d,pd,scrn):'<div class="laptop" id="laptop">'+scrn+'<div class="lbase"></div></div>';
-  return '<div class="vmws">'+vmStrip(d)+'<div class="vmhint">'+esc(vmTip(d))+'</div><div class="vmgrid">'+body+
+  return '<div class="vmws">'+vmStrip(d)+personaBar(d)+'<div class="vmhint">'+esc(vmTip(d))+'</div><div class="vmgrid">'+body+
     (S.vmRef?'<section class="vmside" aria-label="Practice notes">'+vmSide(d)+'</section>':'')+'</div></div>';
 }
 /* A desktop: monitor on a stand, keyboard and mouse, and the tower beside it. */

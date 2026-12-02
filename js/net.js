@@ -149,16 +149,39 @@ function netPs(d,c,target){
 /* =============== INTERVIEW PRACTICE TICKETS (s15 to s21) =============== */
 var NET_TICKETS=["s15","s16","s17","s18","s19","s20","s21"];
 function netTicketDev(){return D("d3");}
+/* Who the laptop belongs to, and how a technician reaches it. bench: the spare laptop on your desk, signed out, you use LocalAdmin.
+   desk: you are at the user's desk and they are signed in. remote: you connect with the remote support tool. A laptop with no internet cannot be reached remotely, so those are desk visits. */
+var NET_CASES={
+  s15:{mode:"bench",who:"Jordan Lee",first:"Jordan",pc:"LOANER-LT02"},
+  s16:{mode:"desk",who:"Priya Shah",first:"Priya",pc:"PRIYA-LT01"},
+  s17:{mode:"bench",who:"",first:"",pc:"SPARE-LT01"},
+  s18:{mode:"desk",who:"Sam Rivera",first:"Sam",pc:"SAM-LT01"},
+  s19:{mode:"remote",who:"Alex Kim",first:"Alex",pc:"ALEX-LT01"},
+  s20:{mode:"remote",who:"Taylor Brooks",first:"Taylor",pc:"TAYLOR-LT01"},
+  s21:{mode:"desk",who:"Casey Morgan",first:"Casey",pc:"CONTRACTOR-LT03"}
+};
+var NET_USER_PW="User#2026";
+/* Take the learner where this ticket's work happens: the remote support tool for a remote ticket, otherwise the laptop. */
+function netGoToTicket(id){
+  var c=NET_CASES[id];
+  if(c&&c.mode==="remote"){var r=R();r.sel="d3";r.tab="start";r.sess=null;S.portal="remote";S.page="console";}
+  else{S.portal="vm";S.page="d3";}
+  navReset=true;
+}
+function vmPersona(d){return d&&d.vm&&d.vm.persona||null;}
 function netScenarioSetup(id){
   var d=netTicketDev(),v,n;
   /* A ticket is a fresh session on the laptop: signed out, clean accounts, files, terminals and settings. The snapshot taken when the ticket started brings the learner's own laptop back on leaving. */
   d.vm=freshVm(d);v=d.vm;v.net=freshNet(d);n=v.net;n.log={};
   if(!v.ssid){v.ssid="PlowLab-Staff";}
+  var pc=NET_CASES[id];
+  if(pc){v.persona={id:id,mode:pc.mode,who:pc.who,first:pc.first,pc:pc.pc};d.name=pc.pc;
+    if(pc.mode!=="bench"){v.locals.push({name:pc.first,pw:NET_USER_PW,admin:false});v.cur={kind:"local",name:pc.first};v.stage="desktop";}}
   if(id==="s15"){n.mode="static";n.sIp="192.168.1.50";n.sMask="255.255.255.0";n.sGw="192.168.1.1";n.dnsMode="manual";n.dnsManual="192.168.1.1";n.lease=null;}
   if(id==="s16"){n.env.dhcp=false;n.lease=null;}
   if(id==="s17"){n.driver="error43";n.driverVer="22.200.0.1";n.prevDriver="22.150.0.3";n.lease=null;}
   if(id==="s18"){n.lease={ip:"10.0.5.77",mask:"255.255.255.0",gw:"10.0.5.1",dns:"10.0.5.1"};}
-  if(id==="s19"){n.wakesBroken=true;n.lease=null;n.stuck=true;}
+  if(id==="s19"){n.wakesBroken=true;}
   if(id==="s20"){n.dnsMode="manual";n.dnsManual="10.99.99.9";}
   if(id==="s21"){n.mode="static";n.sIp="192.168.20.77";n.sMask="255.255.255.0";n.sGw="";n.dnsMode="manual";n.dnsManual=NET_DNS;n.lease=null;}
 }

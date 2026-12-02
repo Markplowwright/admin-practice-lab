@@ -23,7 +23,16 @@ function R(){if(!S.remote){S.remote=remoteBlank();}return S.remote;}
 function rAll(){
   var extra=(S.devices||[]).filter(function(d){return d.fromBench&&d.agent;}).map(function(d){
     return {id:d.id,name:d.name==="(not set up)"?compNameFor(d):d.name,grp:d.kind==="desktop"?"desktops":"laptops",os:d.os,role:d.kind==="desktop"?"Desktop":"Laptop",ip:"10.10.1."+(60+(+String(d.id).replace(/\D/g,"")||0)),user:"",online:true,seen:"Now"};});
-  return RMACH.concat(extra);
+  var base=RMACH,pe=rPersonaMach();
+  if(pe){base=RMACH.map(function(m){return m.id==="d3"?pe:m;});}
+  return base.concat(extra);
+}
+/* An interview ticket's laptop shows up here under its own name. It is online (joinable) only when its network works. */
+function rPersonaMach(){
+  var d=typeof D==="function"?D("d3"):null,p=d&&d.vm&&d.vm.persona;
+  if(!p||p.mode==="bench"){return null;}
+  var up=d.vm.stage==="desktop"&&d.vm.cur&&d.vm.cur.kind==="local"&&d.vm.cur.name===p.first,on=netView(d).internetOk;
+  return {id:"d3",name:p.pc,grp:"laptops",os:"Windows 11 Pro",role:"Laptop ("+p.who+")",ip:on?netView(d).ip:"-",user:up?p.who:"",sam:p.first.toLowerCase(),online:!!on,seen:on?"Now":"12 minutes ago",persona:true};
 }
 function rMach(id){return rAll().filter(function(m){return m.id===id;})[0];}
 function rLap(m){return m&&(m.grp==="laptops"||m.grp==="desktops");}
@@ -122,10 +131,20 @@ function rScreen(se,m){
   var note=se.blank?'<div class="rflag">Guest monitor is blanked</div>':(se.blocked?'<div class="rflag">Guest input is blocked</div>':'');
   return '<div class="rscr"><div class="rsdesk">'+note+(m.user?'':'<div class="rlock">Sign-in screen. No user is signed in.</div>')+apps+'<div class="rtk"><span>Start</span><span class="rsp"></span><span>'+esc(m.user?m.user:"")+'  09:'+(10+((R().audit.length||0)%40))+'</span></div></div></div>';
 }
+/* The remote window shows the laptop's real screen. If the laptop loses its network, the window shows the dropped connection. */
+function rPersonaSession(se,m){
+  var d=D("d3"),on=netView(d).internetOk,p=d.vm.persona||{};
+  var lost='<div class="rlost"><b>Connection lost</b><p>'+esc(m.name)+' stopped responding. It may have lost its network connection.</p><button type="button" class="rb pri" data-a="rReconnect">Reconnect</button><button type="button" class="rb" data-a="rCallUser">Call '+esc(p.first||"the user")+': ask for a restart</button></div>';
+  return '<div class="rc rs"><div class="rsbar"><b>'+esc(m.name)+'</b>'+rDot(on)+'<span class="rst">'+esc(on?"Connected as host, "+(p.who||"user")+" signed in":"Disconnected")+'</span><span class="rsp"></span>'+
+    '<button type="button" class="rb end" data-a="rEnd">End session</button></div><div class="rsw"><div class="laptop remotelap" id="laptop">'+vmScreenHtml(d)+(on?"":lost)+'</div></div></div>';
+}
+A.rReconnect=function(){var d=D("d3");if(netView(d).internetOk){toast("Reconnected.");}else{toast("Still unreachable. The laptop has no working network connection.");}};
+A.rCallUser=function(){var d=D("d3"),p=d.vm.persona||{};A.vmRestart();toast(p.first+" restarted the laptop and it is back on the network. Join again; the sign-in screen is showing, so use LocalAdmin.");var r=R();r.sess=null;S.page="console";R().sel="d3";};
 PAGES["remote.session"]=function(){
   var r=R(),se=r.sess;
   if(!se){return '<div class="rc">'+rRail("console")+'<div class="rcbody"><div class="rsup"><h2>No active session</h2><p>Pick a machine in Access and press Join.</p></div></div></div>';}
   var m=rMach(se.mid);
+  if(se.persona){return rPersonaSession(se,m);}
   return '<div class="rc rs"><div class="rsbar"><b>'+esc(m.name)+'</b>'+rDot(true)+'<span class="rst">'+(se.logon==="backstage"?"Backstage":"User session")+'</span><span class="rsp"></span>'+
     [["view","View"],["actions","Actions"],["commands","Commands"],["toolbox","Toolbox"],["people","Participants"],["chat","Chat"],["info","Info"]].map(function(x){return '<button type="button" class="rb'+(se.panel===x[0]?' on':'')+'" data-a="rPanel" data-v="'+x[0]+'">'+x[1]+'</button>';}).join("")+
     '<button type="button" class="rb end" data-a="rEnd">End session</button></div><div class="rsw">'+rPanel(se,m)+rScreen(se,m)+'</div></div>';
@@ -145,8 +164,9 @@ A.rKill=function(d){openModal("End process?","<p>End <b>"+esc(d.n)+"</b> on "+es
 A.rUninst=function(d){openModal("Uninstall software?","<p>Uninstall <b>"+esc(d.n)+"</b> from "+esc(rMach(d.id).name)+"?</p>","Uninstall",function(){var l=rSw(d.id),i;for(i=0;i<l.length;i++){if(l[i].n===d.n){if(l[i].bad){R().flags.removed=true;}l.splice(i,1);break;}}rAudit(d.id,"Uninstalled "+d.n);toast("Uninstalled "+d.n+".");return null;});};
 A.rJoin=function(d){
   var r=R(),m=rMach(d.id);
-  if(!m||!m.online){toast((m?m.name:"That machine")+" is offline, so there is nothing to join.");return;}
+  if(!m||!m.online){toast((m?m.name:"That machine")+" is offline, so there is nothing to join."+(m&&m.persona?" It has no working network, so go to the user's desk or talk them through it.":""));return;}
   var bs=!!d.bs||!m.user;
+  if(m.persona){r.sess={mid:m.id,persona:true,logon:"user",panel:null,quality:"Auto",zoom:"Fit",app:"",blocked:false,blank:false,susp:false};rAudit(m.id,"Joined a session");S.portal="remote";S.page="session";resetNav();navReset=true;return;}
   r.sess={mid:m.id,logon:bs?"backstage":"user",panel:null,quality:"Auto",zoom:"Fit",app:"",blocked:false,blank:false,susp:false};
   if(m.id==="d1"){r.flags.joined=true;}
   rAudit(m.id,"Joined a session ("+(bs?"Backstage":"user session")+")");S.portal="remote";S.page="session";resetNav();navReset=true;
@@ -173,9 +193,9 @@ A.rAct=function(d){
 };
 A.rEnd=function(){
   var r=R(),se=r.sess;if(!se){return;}
-  if(se.blocked||se.blank||se.susp){toast("Turn off Block guest input, Blank guest monitor and Suspend my input before you disconnect, or the user is left locked out.");se.panel="actions";return;}
+  if(!se.persona&&(se.blocked||se.blank||se.susp)){toast("Turn off Block guest input, Blank guest monitor and Suspend my input before you disconnect, or the user is left locked out.");se.panel="actions";return;}
   if(se.mid==="d1"){r.flags.disc=true;}
-  rAudit(se.mid,"Ended the session");r.sess=null;S.portal="remote";S.page="console";resetNav();navReset=true;
+  rAudit(se.mid,"Ended the session");if(se.persona){var pd=D("d3");pd.vm.elev=false;pd.vm.uac=null;}r.sess=null;S.portal="remote";S.page="console";resetNav();navReset=true;
 };
 A.rSupNew=function(){R().support={name:"Sam Ortiz",code:"48213",state:"waiting"};rAudit("d1","Created a support session");};
 A.rSupJoin=function(){var s=R().support;if(s){s.state="joined";rAudit("d1","The user entered the code");}};

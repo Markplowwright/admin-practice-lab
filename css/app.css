@@ -938,3 +938,10 @@ button.scard.link:focus-visible{outline:2px solid #0f6cbd;outline-offset:2px}
 .dock .where{margin:10px 0;padding:10px 12px;border-left:3px solid #0f6cbd;background:rgba(15,108,189,.10);border-radius:4px;display:grid;gap:6px;font-size:13px;line-height:18px}
 .dock .where em{font-style:normal;color:var(--muted)}
 .lvl .callout .small{margin-left:8px}
+
+.casebar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 8px;padding:8px 12px;border-left:3px solid #4aa3ff;background:rgba(74,163,255,.16);color:#fff;border-radius:4px;font-size:13px}
+.casebar span{color:#cdd9e5}.casebar code{color:#fff}
+.rsw .laptop.remotelap{flex:1;position:relative;background:#000;border:1px solid var(--rl);padding:0;overflow:hidden;display:flex;justify-content:center;align-items:flex-start}
+.rlost{position:absolute;inset:0;z-index:9;background:#000c;color:#fff;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:20px}.rlost b{font-size:20px}
+.terminalwin .runas{padding:4px 8px;background:#f3f3f3}
+.uacdlg{width:420px}.uacdlg .small{color:#555}

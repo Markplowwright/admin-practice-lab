@@ -5,7 +5,7 @@
    and Settings always agree. Changing settings needs an administrator session, like real Windows. */
 function ncEnsure(v){if(!v.nc){v.nc={sel:"wifi",dlg:null,det:false,item:"ipv4",f:{mode:"dhcp",dns:"auto"},msg:"",err:""};}return v.nc;}
 function netValidMsg(){return "The IP address or subnet mask you entered is not valid. Use four numbers from 0 to 255 separated by dots.";}
-function netNeedAdmin(){return "You need to be signed in as an administrator to change network settings. Sign out and sign in as LocalAdmin.";}
+function netNeedAdmin(){return "You need to be signed in as an administrator to change network settings. Sign out and sign in as LocalAdmin, or approve the administrator prompt.";}
 
 /* ----- Run box and Start search: what a typed name opens ----- */
 function vmLaunch(d,text){
@@ -73,10 +73,10 @@ function ncDialog(d){
 A.ncSel=function(ds){var nc=ncEnsure(curDev().vm);nc.sel=ds.id;nc.msg="";};
 A.ncOther=function(){ncEnsure(curDev().vm).msg="Only the Wi-Fi connection can be changed in this lab.";};
 A.ncDisable=function(){var d=curDev(),nc=ncEnsure(d.vm),n=ensureNet(d);nc.msg="";
-  if(!isAdminSess(d)){nc.msg=netNeedAdmin();nc.dlg=null;return;}
+  if(!isAdminSess(d)){if(vmAskElevate(d)){nc.msg="Administrator approval is needed to change network settings.";nc.dlg=null;return;}nc.msg=netNeedAdmin();nc.dlg=null;return;}
   n.adapterOn=false;netLog(d,"disable");nc.dlg=null;};
 A.ncEnable=function(){var d=curDev(),nc=ncEnsure(d.vm),n=ensureNet(d);nc.msg="";
-  if(!isAdminSess(d)){nc.msg=netNeedAdmin();return;}
+  if(!isAdminSess(d)){vmAskElevate(d);nc.msg=netNeedAdmin();return;}
   if(n.driver==="error43"){nc.msg="Windows could not enable this network device. The adapter reports a hardware or driver problem (Code 43). Check the adapter in Device Manager.";netLog(d,"wrongToolNcpa");return;}
   n.adapterOn=true;if(n.mode==="dhcp"){n.lease=netFreshLease(d);}netLog(d,"enable");};
 A.ncStatus=function(){var nc=ncEnsure(curDev().vm);nc.dlg="status";nc.det=false;nc.msg="";};
@@ -94,7 +94,7 @@ A.ncDns=function(ds){var nc=ncEnsure(curDev().vm);nc.f.dns=ds.k;nc.err="";};
 A.ncOk=function(){
   var d=curDev(),nc=ncEnsure(d.vm),n=ensureNet(d),f=nc.f,ip=(S.vmIn.ip||"").trim(),mask=(S.vmIn.mask||"").trim(),gw=(S.vmIn.gw||"").trim(),dns=(S.vmIn.dns1||"").trim();
   nc.err="";
-  if(!isAdminSess(d)){nc.err=netNeedAdmin();return;}
+  if(!isAdminSess(d)){vmAskElevate(d);nc.err=netNeedAdmin();return;}
   if(f.mode==="static"&&(!validIpText(ip)||!validIpText(mask)||(gw&&!validIpText(gw)))){nc.err=netValidMsg();return;}
   if(f.dns==="manual"&&!validIpText(dns)){nc.err="The DNS server address you entered is not valid.";return;}
   n.mode=f.mode;n.dnsMode=f.dns;

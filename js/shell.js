@@ -109,8 +109,11 @@ function pickerDock(){
 /* Interview practice tickets happen on the spare laptop, so say so and give a one-click way there. */
 function netWhere(id){
   if(typeof NET_TICKETS==="undefined"||NET_TICKETS.indexOf(id)<0){return "";}
-  var on=S.portal==="vm"&&S.page==="d3";
-  return '<div class="where"><b>Where to work</b><span>This ticket happens on the spare laptop (Virtual PC, Lenovo ThinkPad E14). Sign in as LocalAdmin. The password is under Practice notes.</span>'+(on?'<em>You are on the laptop now.</em>':B("Open the laptop","openLaptop",{sm:1,primary:1}))+'</div>';
+  var c=NET_CASES[id],on=c.mode==="remote"?(S.portal==="remote"):(S.portal==="vm"&&S.page==="d3"),t,x,btn;
+  if(c.mode==="remote"){t="Where to work: remote session";x="Open the remote support tool, find "+c.pc+" ("+c.who+") and press Join. If the tool shows it offline, you cannot remote in. Talk the user through it or go to their desk.";btn="Open remote support";}
+  else if(c.mode==="desk"){t="Where to work: at "+c.who+"'s desk";x=c.first+"'s laptop ("+c.pc+") has no working network, so you cannot remote in. Sit at it with "+c.first+" signed in. For admin changes Windows asks for LocalAdmin (password under Practice notes).";btn="Go to the desk";}
+  else{t="Where to work: the spare laptop";x="This is the spare laptop on your bench"+(c.who?" ("+c.who+" returned it)":"")+". Sign in as LocalAdmin. The password is under Practice notes.";btn="Open the laptop";}
+  return '<div class="where"><b>'+esc(t)+'</b><span>'+esc(x)+'</span>'+(on?'<em>You are there now.</em>':B(btn,"openLaptop",{sm:1,primary:1}))+'</div>';
 }
 function ticketDock(){
   var id=S.scenarios.active;
@@ -167,7 +170,7 @@ A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";resetNav(
 /* Opens the ticket queue. A pinned mission would otherwise keep its own panel on the right, so it is unpinned first. */
 A.ticketQueue=function(d){S.mission=null;S.portal="env";S.page="map";resetNav();navReset=true;if(d&&d.n){scrollToId("tkl"+d.n);}};
 A.startNetTicket=function(d){A.startScenario({id:d.id});};
-A.openLaptop=function(){S.portal="vm";S.page="d3";resetNav();navReset=true;};
+A.openLaptop=function(){var id=S.scenarios.active;resetNav();if(id&&NET_TICKETS.indexOf(id)>-1){netGoToTicket(id);}else{S.portal="vm";S.page="d3";}navReset=true;};
 A["guide-open"]=function(){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;};
 function themeChoice(){var c=document.documentElement.getAttribute("data-theme-choice");return c==="light"||c==="dark"?c:"auto";}
 function themeLabel(){var c=themeChoice();return c==="auto"?"Theme: Auto":c==="light"?"Theme: Light":"Theme: Dark";}
