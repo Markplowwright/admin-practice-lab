@@ -815,5 +815,7 @@ test("opening or closing a hub level keeps the scroll position of the content ar
   assert.match(src, /cy=cm\?cm\.scrollTop:0/, "render saves the content scroll");
   assert.match(src, /nm\.scrollTop=cy/, "render restores the content scroll");
   const css = fs.readFileSync(path.join(root, "css", "app.css"), "utf8");
-  assert.match(css, /\.learn\{max-width:none\}/, "the hub uses the full page width");
+  assert.match(css, /\.learn\{max-width:none\}/, "the header uses the full page width");
+  assert.match(css, /\.learn \.lmain\{max-width:880px\}/, "the tabs and levels keep their own width");
+  assert.ok(w.document.querySelector(".learn > .lmain > #lvl-1"), "levels sit inside the narrower column");
 });
