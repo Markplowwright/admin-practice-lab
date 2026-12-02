@@ -303,7 +303,9 @@ function scenarioFeedback(s){
 }
 A.startScenario=function(d){
   if(S.scenarios.active&&S.scenarios.base){scenarioRestore(S.scenarios.base);}
-  S.scenarios.active=d.id;S.scenarios.base=scenarioSnapshot();scenarioSetup(d.id);S.scenarios.setup=scenarioSnapshot();resetNav();toast("Scenario started. Its setup is isolated from your main lab progress.");
+  S.scenarios.active=d.id;S.scenarios.base=scenarioSnapshot();scenarioSetup(d.id);S.scenarios.setup=scenarioSnapshot();resetNav();
+  /* Interview practice tickets happen on the spare laptop, so open it however the ticket was started (hub, queue or scenario list). */
+  if(NET_TICKETS.indexOf(d.id)>-1){S.portal="vm";S.page="d3";navReset=true;}toast("Scenario started. Its setup is isolated from your main lab progress.");
 };
 A.resetScenario=function(){var active=S.scenarios.active,completed=S.scenarios.completed,hint=S.scenarios.hint,wrong=S.scenarios.wrong,notes=S.scenarios.notes||{},base=S.scenarios.base;scenarioRestore(S.scenarios.setup);S.scenarios={active:active,completed:completed,hint:hint,wrong:wrong,notes:notes,base:base,setup:S.scenarios.setup};toast("This scenario was restored to its starting state.");};
 A.exitScenario=function(){var completed=S.scenarios.completed,hint=S.scenarios.hint,wrong=S.scenarios.wrong,notes=S.scenarios.notes||{};if(S.scenarios.base){scenarioRestore(S.scenarios.base);}S.scenarios={active:null,completed:completed,hint:hint,wrong:wrong,notes:notes,base:null,setup:null};toast("Returned to your main lab. Scenario completion was saved.");};

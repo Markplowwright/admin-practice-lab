@@ -160,7 +160,7 @@ function scrollToId(id){setTimeout(function(){var e=document.getElementById(id);
 A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;scrollToId("lvl-"+d.n);};
 /* Opens the ticket queue. A pinned mission would otherwise keep its own panel on the right, so it is unpinned first. */
 A.ticketQueue=function(d){S.mission=null;S.portal="env";S.page="map";resetNav();navReset=true;if(d&&d.n){scrollToId("tkl"+d.n);}};
-A.startNetTicket=function(d){A.startScenario({id:d.id});S.portal="vm";S.page="d3";resetNav();navReset=true;};
+A.startNetTicket=function(d){A.startScenario({id:d.id});};
 A["guide-open"]=function(){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;};
 function themeChoice(){var c=document.documentElement.getAttribute("data-theme-choice");return c==="light"||c==="dark"?c:"auto";}
 function themeLabel(){var c=themeChoice();return c==="auto"?"Theme: Auto":c==="light"?"Theme: Light":"Theme: Dark";}

@@ -721,3 +721,19 @@ test("phone view: Learning Hub name and the Level 7 tickets are listed under Lev
   assert.equal((html.match(/data-s="tickets"/g) || []).length, 7);
   assert.match(html, /#1054 /);
 });
+
+test("every Level 7 ticket opens the spare laptop, whichever way it is started", function () {
+  ["s15", "s16", "s17", "s18", "s19", "s20", "s21"].forEach(function (id) {
+    ["startScenario", "startNetTicket"].forEach(function (how) {
+      const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render();
+      w.A[how]({ id: id }); w.render();
+      assert.equal(w.S.portal, "vm", id + " via " + how); assert.equal(w.S.page, "d3", id + " via " + how);
+      assert.ok(w.document.querySelector(".vm"), id + " shows the laptop screen");
+      w.A.resetScenario(); w.render();
+      assert.equal(w.S.page, "d3", id + " still on the laptop after Reset this ticket");
+    });
+  });
+  const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render();
+  w.A.startScenario({ id: "s1" }); w.render();
+  assert.equal(w.S.portal, "env", "older tickets are unchanged");
+});
