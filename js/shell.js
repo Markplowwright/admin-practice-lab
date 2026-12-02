@@ -106,13 +106,19 @@ function pickerDock(){
     h+='<div class="tk"><div class="tkh"><b>#'+ticketNo(x.id)+' '+esc(x.title)+'</b></div><div class="tkb">'+badge(x.difficulty,x.difficulty==="Hard"?"bad":x.difficulty==="Medium"?"warn":"ok")+(done?badge("Resolved","ok"):"")+'</div><p>'+esc(x.ticket)+'</p>'+B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,d:{id:x.id}})+'</div>';});
   return h+'</aside>';
 }
+/* Interview practice tickets happen on the spare laptop, so say so and give a one-click way there. */
+function netWhere(id){
+  if(typeof NET_TICKETS==="undefined"||NET_TICKETS.indexOf(id)<0){return "";}
+  var on=S.portal==="vm"&&S.page==="d3";
+  return '<div class="where"><b>Where to work</b><span>This ticket happens on the spare laptop (Virtual PC, Lenovo ThinkPad E14). Sign in as LocalAdmin. The password is under Practice notes.</span>'+(on?'<em>You are on the laptop now.</em>':B("Open the laptop","openLaptop",{sm:1,primary:1}))+'</div>';
+}
 function ticketDock(){
   var id=S.scenarios.active;
   if(!id&&S.mission&&S.portal!=="start"){return missionDock();}
   if(!id){var rq=pReqDock();return S.portal==="env"?pickerDock().replace(/<\/aside>$/,rq+"</aside>"):(S.portal==="procure"&&rq?'<aside class="dock" aria-label="Requests">'+rq+'</aside>':"");}
   var s=SCENARIOS.filter(function(x){return x.id===id;})[0],steps=scenarioSteps(id),done=!!S.scenarios.completed[id];
   var open=steps.filter(function(x){return !x[1];}),h='<aside class="dock" aria-label="Ticket"><div class="dtop"><b>Ticket #'+ticketNo(id)+'</b>'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+badge(done?"Resolved":"Open",done?"ok":"info")+'</div>'+
-    '<h3>'+esc(s.title)+'</h3><p class="dq">'+esc(s.ticket)+'</p><div class="dh">Done when</div><ul class="dl">'+steps.map(function(x){return '<li class="'+(x[1]?'on':'')+'"><i aria-hidden="true">'+(x[1]?"&#10003;":"")+'</i><span>'+esc(x[0])+'</span></li>';}).join("")+'</ul>';
+    '<h3>'+esc(s.title)+'</h3><p class="dq">'+esc(s.ticket)+'</p>'+netWhere(id)+'<div class="dh">Done when</div><ul class="dl">'+steps.map(function(x){return '<li class="'+(x[1]?'on':'')+'"><i aria-hidden="true">'+(x[1]?"&#10003;":"")+'</i><span>'+esc(x[0])+'</span></li>';}).join("")+'</ul>';
   if(!done&&open.length){h+='<div class="dn"><b>Next up</b>'+esc(open[0][0])+'</div>';}
   if(!done&&S.scenarios.hint[id]){h+='<div class="msg">'+esc(s.hint)+'</div>';}
   if(!done&&dockMsg&&open.length){h+='<div class="msg warn">'+esc(dockMsg)+'</div>';}
@@ -161,6 +167,7 @@ A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";resetNav(
 /* Opens the ticket queue. A pinned mission would otherwise keep its own panel on the right, so it is unpinned first. */
 A.ticketQueue=function(d){S.mission=null;S.portal="env";S.page="map";resetNav();navReset=true;if(d&&d.n){scrollToId("tkl"+d.n);}};
 A.startNetTicket=function(d){A.startScenario({id:d.id});};
+A.openLaptop=function(){S.portal="vm";S.page="d3";resetNav();navReset=true;};
 A["guide-open"]=function(){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;};
 function themeChoice(){var c=document.documentElement.getAttribute("data-theme-choice");return c==="light"||c==="dark"?c:"auto";}
 function themeLabel(){var c=themeChoice();return c==="auto"?"Theme: Auto":c==="light"?"Theme: Light":"Theme: Dark";}

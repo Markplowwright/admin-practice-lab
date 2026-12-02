@@ -737,3 +737,19 @@ test("every Level 7 ticket opens the spare laptop, whichever way it is started",
   w.A.startScenario({ id: "s1" }); w.render();
   assert.equal(w.S.portal, "env", "older tickets are unchanged");
 });
+
+test("Level 7: the ticket says where to work, Open the laptop gets you there, and Start switches tickets", function () {
+  const w = boot(); w.S.onboarded = true;
+  w.A.startScenario({ id: "s15" }); w.A.go({ p: "env", pg: "map" }); w.render();
+  assert.match(w.document.querySelector(".dock .where").textContent, /spare laptop/);
+  w.document.querySelector('.dock .where button[data-a="openLaptop"]').click(); w.render();
+  assert.equal(w.S.portal, "vm"); assert.equal(w.S.page, "d3");
+  assert.match(w.document.querySelector(".dock .where").textContent, /You are on the laptop now/);
+  w.A.go({ p: "learn", pg: "path" }); w.render();
+  const sec = w.document.querySelector("#lvl-7");
+  assert.equal(sec.querySelectorAll("button[disabled]").length, 0, "no greyed out Start buttons");
+  assert.ok(sec.querySelector('button[data-a="openLaptop"]'), "open ticket offers Open the laptop");
+  sec.querySelector('button[data-a="startNetTicket"][data-id="s16"]').click(); w.render();
+  assert.equal(w.S.scenarios.active, "s16"); assert.equal(w.S.page, "d3");
+  assert.equal(w.document.querySelector(".dock h3").textContent.slice(0, 7), "Address");
+});

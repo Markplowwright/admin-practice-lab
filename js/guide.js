@@ -401,10 +401,11 @@ function learnMissionHtml(m,next){
     '<div class="btnrow">'+B(all?"Review mission":(n?"Continue mission":"Start mission"),"startMission",{sm:1,primary:next&&next.t===m.t?1:0,dis:lock,d:{t:m.t}})+'</div></div>';
 }
 function l7TicketsHtml(){
-  var lock=!!S.scenarios.active;
+  var act=S.scenarios.active,lock=!!act;
   return '<div class="mis"><h3>Interview practice tickets</h3><p>Seven Windows networking tickets on the spare virtual laptop. Sign in as LocalAdmin. Starting one opens the laptop with the ticket pinned on the right.</p>'+
+    (lock?'<div class="callout"><b>Ticket #'+ticketNo(act)+' is open.</b> '+B("Open the laptop","openLaptop",{sm:1,primary:1})+B("Leave ticket","exitScenario",{sm:1})+'<span class="small"> Starting another ticket leaves this one and puts the laptop back first.</span></div>':"")+
     SCENARIOS.filter(function(s){return s.lvl===7;}).map(function(s){var done=!!S.scenarios.completed[s.id];
-      return '<div class="tk"><div class="tkh"><b>#'+ticketNo(s.id)+' '+esc(s.title)+'</b></div><div class="tkb">'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+(done?badge("Resolved","ok"):"")+'</div>'+B(done?"Practice again":"Start ticket","startNetTicket",{sm:1,primary:!done,dis:lock,d:{id:s.id}})+'</div>';}).join("")+
+      return '<div class="tk"><div class="tkh"><b>#'+ticketNo(s.id)+' '+esc(s.title)+'</b></div><div class="tkb">'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+(done?badge("Resolved","ok"):"")+'</div>'+(act===s.id?B("Open the laptop","openLaptop",{sm:1,primary:1}):B(lock?"Switch to this ticket":done?"Practice again":"Start ticket","startNetTicket",{sm:1,primary:!done&&!lock,d:{id:s.id}}))+'</div>';}).join("")+
     '<div class="btnrow">'+B("See them in the ticket queue","ticketQueue",{sm:1,d:{n:7}})+'</div></div>';
 }
 PAGES["learn.path"]=function(){

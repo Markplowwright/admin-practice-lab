@@ -934,3 +934,7 @@ button.scard.link:focus-visible{outline:2px solid #0f6cbd;outline-offset:2px}
 .dock .tkl:first-of-type{margin-top:8px}
 .lvl .mis .tk{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .lvl .mis .tk .tkh{flex:1 1 220px}
+
+.dock .where{margin:10px 0;padding:10px 12px;border-left:3px solid #0f6cbd;background:rgba(15,108,189,.10);border-radius:4px;display:grid;gap:6px;font-size:13px;line-height:18px}
+.dock .where em{font-style:normal;color:var(--muted)}
+.lvl .callout .small{margin-left:8px}
