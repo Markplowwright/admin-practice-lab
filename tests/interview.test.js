@@ -89,15 +89,20 @@ test("leaving a ticket restores the laptop network",()=>{
   start(w,"s15");ev(w,'A.exitScenario()');
   assert.equal(ev(w,'JSON.stringify(ensureNet(D("d3")).mode)'),ev(w,'b'));
 });
-test("every ticket starts with empty terminals and leaving brings the old history back",()=>{
+test("every network ticket is a fresh session on the laptop, and leaving brings the old laptop back",()=>{
   const w=lab();
-  ev(w,'var dd=D("d3");ensureVm(dd);dd.vm.cmd.push("C:\\\\Users\\\\Mark>ping 8.8.8.8","Reply from 8.8.8.8: bytes=32");dd.vm.ps.push("PS> Get-NetAdapter")');
+  ev(w,'var dd=D("d3");ensureVm(dd);var v0=dd.vm;v0.cmd.push("C:\\\\Users\\\\Mark>ping 8.8.8.8");v0.ps.push("PS> Get-NetAdapter");v0.cur={kind:"local",name:"LocalAdmin"};v0.stage="desktop";v0.locals[0].pw="Changed#1";v0.files.push({id:"fx",loc:"Desktop",name:"my notes",ext:".txt"});v0.app="settings";v0.start=true');
   ["s15","s16","s17","s18","s19","s20","s21"].forEach(id=>{
     start(w,id);
+    ev(w,'ensureVm(D("d3")).cur=null;ensureVm(D("d3")).stage="lock"');
     assert.equal(ev(w,'D("d3").vm.cmd.length'),3,id+" cmd history cleared");
-    assert.equal(ev(w,'D("d3").vm.ps.length'),3,id+" ps history cleared");
-    ev(w,'D("d3").vm.cmd.push("C:\\\\Users\\\\LocalAdmin>ipconfig /all")');
+    assert.ok(!/Get-NetAdapter/.test(ev(w,'D("d3").vm.ps.join("|")')),id+" powershell history cleared");
+    assert.equal(ev(w,'D("d3").vm.locals[0].pw===LOCAL_ADMIN_PW'),true,id+" accounts are the originals");
+    assert.equal(ev(w,'D("d3").vm.files.some(function(f){return f.id==="fx"})'),false,id+" files are the originals");
+    assert.equal(ev(w,'D("d3").vm.app'),null,id+" no window left open");
     ev(w,'A.exitScenario()');
     assert.match(ev(w,'D("d3").vm.cmd.join("|")'),/ping 8\.8\.8\.8/,id+" old history restored");
+    assert.equal(ev(w,'D("d3").vm.locals[0].pw'),"Changed#1",id+" old accounts restored");
+    assert.equal(ev(w,'D("d3").vm.files.some(function(f){return f.id==="fx"})'),true,id+" old files restored");
   });
 });
