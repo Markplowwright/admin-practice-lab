@@ -89,3 +89,15 @@ test("leaving a ticket restores the laptop network",()=>{
   start(w,"s15");ev(w,'A.exitScenario()');
   assert.equal(ev(w,'JSON.stringify(ensureNet(D("d3")).mode)'),ev(w,'b'));
 });
+test("every ticket starts with empty terminals and leaving brings the old history back",()=>{
+  const w=lab();
+  ev(w,'var dd=D("d3");ensureVm(dd);dd.vm.cmd.push("C:\\\\Users\\\\Mark>ping 8.8.8.8","Reply from 8.8.8.8: bytes=32");dd.vm.ps.push("PS> Get-NetAdapter")');
+  ["s15","s16","s17","s18","s19","s20","s21"].forEach(id=>{
+    start(w,id);
+    assert.equal(ev(w,'D("d3").vm.cmd.length'),3,id+" cmd history cleared");
+    assert.equal(ev(w,'D("d3").vm.ps.length'),3,id+" ps history cleared");
+    ev(w,'D("d3").vm.cmd.push("C:\\\\Users\\\\LocalAdmin>ipconfig /all")');
+    ev(w,'A.exitScenario()');
+    assert.match(ev(w,'D("d3").vm.cmd.join("|")'),/ping 8\.8\.8\.8/,id+" old history restored");
+  });
+});

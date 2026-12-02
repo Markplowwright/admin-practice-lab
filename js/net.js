@@ -152,6 +152,10 @@ function netTicketDev(){return D("d3");}
 function netScenarioSetup(id){
   var d=netTicketDev(),v=ensureVm(d),n,nv;
   v.net=freshNet(d);n=v.net;n.log={};
+  /* Start from empty terminals so earlier practice output cannot contradict this ticket. The snapshot taken when the ticket started brings it back on leaving. */
+  v.cmd=["Microsoft Windows [Version "+d.osVer+"]","(c) Practice Lab. Type help for commands.",""];
+  v.ps=["Windows PowerShell","Copyright (C) Microsoft Corporation. All rights reserved.",""];
+  v.termShell="cmd";v.app=null;v.start=false;v.run=null;v.nc=null;v.dm=null;
   if(!v.ssid){v.ssid="PlowLab-Staff";}
   if(id==="s15"){n.mode="static";n.sIp="192.168.1.50";n.sMask="255.255.255.0";n.sGw="192.168.1.1";n.dnsMode="manual";n.dnsManual="192.168.1.1";n.lease=null;}
   if(id==="s16"){n.env.dhcp=false;n.lease=null;}
