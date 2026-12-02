@@ -807,3 +807,15 @@ test("Level 7: the ticket says where to work, the button gets you there, and Sta
   assert.equal(w.document.querySelector(".dock h3").textContent.slice(0, 7), "Address");
 });
 
+
+test("opening or closing a hub level keeps the scroll position of the content area", function () {
+  const w = boot(); w.S.onboarded = true; w.A.go({ p: "learn", pg: "path" }); w.render();
+  w.document.getElementById("main").scrollTop = 0;
+  const src = fs.readFileSync(path.join(root, "js", "render.js"), "utf8");
+  assert.match(src, /cy=cm\?cm\.scrollTop:0/, "render saves the content scroll");
+  assert.match(src, /nm\.scrollTop=cy/, "render restores the content scroll");
+  const css = fs.readFileSync(path.join(root, "css", "app.css"), "utf8");
+  assert.match(css, /\.learn\{max-width:none\}/, "the header uses the full page width");
+  assert.match(css, /\.learn \.lmain\{max-width:880px\}/, "the tabs and levels keep their own width");
+  assert.ok(w.document.querySelector(".learn > .lmain > #lvl-1"), "levels sit inside the narrower column");
+});

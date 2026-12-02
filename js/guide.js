@@ -458,7 +458,7 @@ PAGES["learn.path"]=function(){
   }
   return '<div class="learn"><div class="lhead"><div class="lhl"><div><h2 class="ptitle">Learning Hub</h2><p class="psub">Guided missions that teach one tool at a time, and help-desk tickets to practice on. Open a level to see what is in it.</p></div>'+
     '<div class="lstats"><div class="stat"><span>Training</span><b>'+tp[0]+' of '+tp[1]+'</b><i>mission steps</i></div><div class="stat"><span>Tickets</span><b>'+kp[0]+' of '+kp[1]+'</b><button type="button" class="lnk" data-a="levelGo" data-n="5" data-all="5,7">Open tickets</button></div></div></div>'+hubToolsHtml()+'</div>'+
-    tabs([["path","Training path"],["tour","Introduction walk through"]],tab,"ltab")+body+'</div>';
+    '<div class="lmain">'+tabs([["path","Training path"],["tour","Introduction walk through"]],tab,"ltab")+body+'</div></div>';
 };
 /* Pinned mission steps, shown in the same right-hand dock as tickets. */
 function missionDock(){

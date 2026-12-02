@@ -66,7 +66,7 @@ function render(){
   document.body.classList.remove("is-phone");
   var gy=0,gb=document.querySelector(".guide .gb");
   if(gb){gy=gb.scrollTop;}
-  var wx=window.scrollX,wy=window.scrollY,ae=document.activeElement,fkey=focusKey(ae),pos=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null,infoOpen=fkey.indexOf("i:")===0;
+  var cm=document.getElementById("main"),cy=cm?cm.scrollTop:0,wx=window.scrollX,wy=window.scrollY,ae=document.activeElement,fkey=focusKey(ae),pos=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null,infoOpen=fkey.indexOf("i:")===0;
   hidePop();recompute();
   document.body.dataset.portal=S.portal;if(isWeb(S.portal)){S.web=S.portal;}
   var key=S.portal+"."+S.page,content;
@@ -77,7 +77,7 @@ function render(){
   if(S.portal==="start"){$("#app").innerHTML=startHtml();document.body.classList.remove("guide-open","dock-open");}
   else if(S.portal==="ad"){S.rdpLast=S.page;$("#app").innerHTML=rdpHtml(content)+taskbar()+ticketDock()+flyHtml();}
   else{$("#app").innerHTML=topBar()+portalHeader()+'<div class="shell">'+leftNav()+'<main class="content" id="main">'+content+'</main></div>'+taskbar()+ticketDock()+flyHtml();}
-  if(navReset){window.scrollTo(0,0);navReset=false;}else{window.scrollTo(wx,wy);}
+  if(navReset){window.scrollTo(0,0);navReset=false;}else{window.scrollTo(wx,wy);var nm=document.getElementById("main");if(nm&&cy){nm.scrollTop=cy;}}
     if(S.portal!=="start"){document.body.classList.remove("guide-open");document.body.classList.toggle("dock-open",!!S.scenarios.active||!!S.mission||S.portal==="env");}
   fitLaptop();spotlight();
   /* level completion toast, then the tour or the finish screen */
