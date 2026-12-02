@@ -281,9 +281,9 @@ test("Learn replaces the Missions and guide panel", function () {
   w.A.go({ p: "learn", pg: "path" }); w.render();
   assert.match(d.querySelector("#main").textContent, /Training path/);
   assert.match(d.querySelector("#main").textContent, /0 of 73/);
-  assert.match(d.querySelector("#main").textContent, /0 of 21/);
+  assert.match(d.querySelector("#main").textContent, /0 of 29/);
   assert.equal(d.querySelectorAll(".learn .lvl").length, 7);
-  assert.equal(d.querySelector(".learn [data-a=\"startMission\"]").disabled, false);
+  assert.equal(d.querySelector(".learn [data-a=\"startMission\"]").disabled, false, "the first level is open by default");
 });
 
 test("starting a mission pins its steps in the dock and Leave mission clears it", function () {
@@ -701,11 +701,23 @@ test("start page: every level card opens the right level, the tickets card opens
   const cards = Array.from(w.document.querySelectorAll(".scards button.scard"));
   assert.equal(cards.length, 6);
   assert.deepEqual(cards.map(function (c) { return c.getAttribute("data-a") + ":" + (c.getAttribute("data-n") || ""); }),
-    ["levelGo:1", "levelGo:4", "levelGo:5", "levelGo:6", "levelGo:7", "ticketQueue:"]);
+    ["levelGo:1", "levelGo:4", "levelGo:5", "levelGo:6", "levelGo:7", "levelGo:5"]);
   w.A.levelGo({ n: "7" }); w.render();
   assert.equal(w.S.portal, "learn");
   assert.match(w.document.querySelector("h2.ptitle").textContent, /Learning Hub/);
   assert.ok(w.document.querySelector("#lvl-7"));
+  const all = function (c) { return c.getAttribute("data-all") || ""; };
+  assert.deepEqual(cards.map(all), ["1,2,3", "", "", "", "", "5,7"]);
+  w.A.levelGo({ n: "1", all: "1,2,3" }); w.render();
+  assert.deepEqual([1,2,3,4,5,6,7].map(function (n) { return w.document.querySelector("#lvl-" + n).classList.contains("open"); }), [true,true,true,false,false,false,false]);
+  w.A.levelGo({ n: "5", all: "5,7" }); w.render();
+  assert.deepEqual([5,7,1].map(function (n) { return w.document.querySelector("#lvl-" + n).classList.contains("open"); }), [true,true,false]);
+  assert.equal(w.document.querySelectorAll("#lvl-5 .hgrp.open").length, 2, "Missions and Tickets groups open");
+  assert.equal(w.document.querySelectorAll("#lvl-7 .hgrp.open").length, 2, "Remote session and At the desk open");
+  assert.equal(w.document.querySelectorAll("#lvl-2 .hgrp").length, 0, "missions-only levels have no extra group");
+  w.A.hubLevel({ n: "5" }); w.render(); assert.equal(w.document.querySelector("#lvl-5").classList.contains("open"), false);
+  w.A.hubAll({ v: "open" }); w.render(); assert.equal(w.document.querySelectorAll(".learn .lvl.open").length, 7);
+  w.A.hubAll({ v: "close" }); w.render(); assert.equal(w.document.querySelectorAll(".learn .lvl.open").length, 0);
   w.S.mission = "x"; w.A.ticketQueue(); w.render();
   assert.equal(w.S.portal, "env");
   assert.equal(w.document.querySelector(".dock").getAttribute("aria-label"), "Ticket queue");

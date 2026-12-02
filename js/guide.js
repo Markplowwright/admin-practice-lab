@@ -408,40 +408,56 @@ function learnMissionHtml(m,next){
     '<div class="tools">Tools: '+toolsOf(m).map(function(p){return '<b class="tag '+p+'">'+esc(PNAME[p])+'</b>';}).join(" ")+'</div>'+
     '<div class="btnrow">'+B(all?"Review mission":(n?"Continue mission":"Start mission"),"startMission",{sm:1,primary:next&&next.t===m.t?1:0,dis:lock,d:{t:m.t}})+'</div></div>';
 }
-function l7Row(s,act,lock){
-  var done=!!S.scenarios.completed[s.id];
-  return '<div class="tk"><div class="tkh"><b>#'+ticketNo(s.id)+' '+esc(s.title)+'</b></div><div class="tkb">'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+badge(netModeLabel(s.id),"info")+(done?badge("Resolved","ok"):"")+'</div>'+
-    (act===s.id?B("Go to the ticket","openLaptop",{sm:1,primary:1}):B(lock?"Switch to this ticket":done?"Practice again":"Start ticket","startNetTicket",{sm:1,primary:!done&&!lock,d:{id:s.id}}))+'</div>';
+/* ---- Learning Hub: collapsible levels, with groups only where a level has more than one kind of thing ---- */
+function hubTicketRow(s){
+  var act=S.scenarios.active,lock=!!act,done=!!S.scenarios.completed[s.id],net=typeof NET_TICKETS!=="undefined"&&NET_TICKETS.indexOf(s.id)>-1,btn;
+  if(net){btn=act===s.id?B("Go to the ticket","openLaptop",{sm:1,primary:1}):B(lock?"Switch to this ticket":done?"Practice again":"Start ticket","startNetTicket",{sm:1,primary:!done&&!lock,d:{id:s.id}});}
+  else{btn=act===s.id?B("Open the ticket","openLaptop",{sm:1,primary:1}):B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,dis:lock,d:{id:s.id}});}
+  return '<div class="tk"><div class="tkh"><b>#'+ticketNo(s.id)+' '+esc(s.title)+'</b></div><div class="tkb">'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+(net?badge(netModeLabel(s.id),"info"):"")+(done?badge("Resolved","ok"):"")+'</div>'+btn+'</div>';
 }
-/* The two ways of reaching a laptop, as separate groups so a long list is easy to scan. */
-function l7Groups(){
-  var all=SCENARIOS.filter(function(s){return s.lvl===7;});
-  return [["Remote session","You connect with the remote support tool and work in a window on the user's laptop.",all.filter(function(s){return netModeLabel(s.id)==="Remote session";})],
-    ["At the desk","You sit at the laptop: the spare one on your bench, or a user's laptop that is offline so you cannot remote in.",all.filter(function(s){return netModeLabel(s.id)==="At the desk";})]];
+function hubGroups(L,next){
+  var t=SCENARIOS.filter(function(s){return (s.lvl||5)===L.n;});
+  if(L.n===7){return [["Remote session","Join the user's laptop with the remote support tool.",t.filter(function(s){return netModeLabel(s.id)==="Remote session";}),"t"],["At the desk","Sit at the laptop: the spare one, or a user's laptop that is offline.",t.filter(function(s){return netModeLabel(s.id)!=="Remote session";}),"t"]];}
+  var g=[];
+  if(L.ms.length){g.push(["Missions","Guided steps that teach one tool at a time.",L.ms,"m"]);}
+  if(t.length){g.push(["Tickets","Real help-desk problems to diagnose and fix.",t,"t"]);}
+  return g;
 }
-function l7TicketsHtml(){
-  var act=S.scenarios.active,lock=!!act;
-  return '<div class="mis"><h3>Interview practice tickets</h3><p>Help-desk tickets from Windows networking to everyday desktop problems. Each one has a named user and laptop. Starting a ticket takes you to where the work happens, with the ticket pinned on the right.</p>'+
-    (lock?'<div class="callout"><b>Ticket #'+ticketNo(act)+' is open.</b> '+B("Go to the ticket","openLaptop",{sm:1,primary:1})+B("Leave ticket","exitScenario",{sm:1})+'<span class="small"> Starting another ticket leaves this one and puts the laptop back first.</span></div>':"")+
-    l7Groups().map(function(g){return '<div class="l7g"><h4>'+esc(g[0])+' <span class="small">('+g[2].length+')</span></h4><p class="small">'+esc(g[1])+'</p>'+g[2].map(function(s){return l7Row(s,act,lock);}).join("")+'</div>';}).join("")+
-    '<div class="btnrow">'+B("See them in the ticket queue","ticketQueue",{sm:1,d:{n:7}})+'</div></div>';
+function hubItem(x,kind,next){return kind==="m"?learnMissionHtml(x,next):hubTicketRow(x);}
+function hubState(){if(!S.hub){S.hub={lv:{},g:{}};}return S.hub;}
+function hubLevelOpen(n,next){var h=hubState();return h.lv[n]!==undefined?!!h.lv[n]:!!(next&&next.l===n);}
+function hubGroupOpen(n,name){var h=hubState();return !!h.g[n+name];}
+function hubOpenLevels(list){var h=hubState(),lv=levelsView();h.lv={};h.g={};lv.forEach(function(L){h.lv[L.n]=false;});list.forEach(function(n){h.lv[n]=true;var L=lv.filter(function(x){return x.n===n;})[0];if(L){hubGroups(L).forEach(function(g){h.g[n+g[0]]=true;});}});}
+function hubGroupHtml(L,g,next){
+  var o=hubGroupOpen(L.n,g[0]);
+  return '<div class="hgrp'+(o?' open':'')+'"><button type="button" class="hgh" data-a="hubGroup" data-n="'+L.n+'" data-k="'+esc(g[0])+'" aria-expanded="'+o+'"><i class="chev" aria-hidden="true"></i><span class="gt"><b>'+esc(g[0])+' ('+g[2].length+')</b><span>'+esc(g[1])+'</span></span></button><div class="hgb">'+g[2].map(function(x){return hubItem(x,g[3],next);}).join("")+'</div></div>';
 }
+function hubLevelHtml(L,next){
+  var o=hubLevelOpen(L.n,next),gs=hubGroups(L,next),lp=L.tot?Math.round(L.done/L.tot*100):0,nt=gs.reduce(function(a,g){return a+(g[3]==="t"?g[2].length:0);},0),
+    body=(gs.length===1&&L.n!==7)?'<div class="hflat">'+gs[0][2].map(function(x){return hubItem(x,gs[0][3],next);}).join("")+'</div>':gs.map(function(g){return hubGroupHtml(L,g,next);}).join(""),
+    unit=L.n===7?"tickets":L.n===5?"items":"steps";
+  return '<section class="lvl card hl'+(o?' open':'')+(L.complete?' done':'')+'" id="lvl-'+L.n+'" aria-label="Level '+L.n+'"><button type="button" class="hlh" data-a="hubLevel" data-n="'+L.n+'" aria-expanded="'+o+'" aria-controls="lvlb-'+L.n+'"><span class="hnum">'+L.n+'</span><span class="ht"><b>Level '+L.n+': '+esc(L.name)+'</b><span>'+esc(L.d)+'</span></span><span class="hcnt">'+(L.ms.length?'<span class="hpill">'+L.ms.length+' missions</span>':'')+(nt?'<span class="hpill">'+nt+' tickets</span>':'')+'<span class="hpill">'+(L.complete?"Complete":L.done+' of '+L.tot+' '+unit)+'</span></span><i class="chev" aria-hidden="true"></i><span class="meter" role="progressbar" aria-label="Level '+L.n+' progress" aria-valuenow="'+lp+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+lp+'%"></i></span></button><div class="hlb" id="lvlb-'+L.n+'">'+body+'</div></section>';
+}
+var HUB_TOOLS=[["Active Directory","AD","#0b7a5a","On-premises users, groups, computers, OUs, Group Policy and directory sync"],["Microsoft 365 admin center","M365","#0f6cbd","People, licenses, mail forwarding and files"],["Entra admin center","ID","#0a6b5c","Synced identity, sign-in security, MFA, roles, groups and the MDM setting"],["Intune admin center","IN","#6a3fb5","Laptops, policies, apps and Autopilot"],["Exchange admin center","EX","#b25e09","Mailboxes and mail flow"],["Windows laptop (virtual)","PC","#444b57","Setup, domain or Entra join, Command Prompt, Group Policy and troubleshooting"]];
+function hubToolsHtml(){
+  return '<aside class="wtfw" aria-label="Which tool for what"><h3>Which tool for what</h3><ul>'+HUB_TOOLS.map(function(t){return '<li><span class="wic" style="background:'+t[2]+'">'+esc(t[1])+'</span><span><b>'+esc(t[0])+'</b><span>'+esc(t[3])+'</span></span></li>';}).join("")+'</ul></aside>';
+}
+A.hubLevel=function(d){var h=hubState(),n=+d.n,nx=nextMission(levelsView());h.lv[n]=!hubLevelOpen(n,nx);};
+A.hubGroup=function(d){var h=hubState(),k=(+d.n)+d.k;h.g[k]=!h.g[k];};
+A.hubAll=function(d){var h=hubState();if(d.v==="open"){hubOpenLevels(levelsView().map(function(L){return L.n;}));}else{h.lv={};levelsView().forEach(function(L){h.lv[L.n]=false;});h.g={};}};
 PAGES["learn.path"]=function(){
-  var tp=trainProgress(),kp=ticketProgress(),lv=learnLevels(),next=nextMission(levelsView()),tab=S.learnTab||"path",body;
+  var tp=trainProgress(),kp=ticketProgress(),lv=levelsView(),next=nextMission(lv),tab=S.learnTab||"path",body;
   if(tab==="tour"){
     body='<div class="card"><h3>Introduction walk through</h3><p>A short tour of the workstation: the taskbar, the environment map, tickets and the toolkit.</p><div class="btnrow">'+B("Start the walk through","startTour",{primary:1})+B("Reset lab","resetLab",{sm:1})+'</div></div>';
   }else{
-    var alldone=levelsView().every(function(L){return L.complete;});
-    body=(S.scenarios.active?'<div class="callout">A ticket is open. Resolve it or leave it from the panel on the right before starting a mission.</div>':"")+
+    var alldone=lv.every(function(L){return L.complete;}),nopen=lv.filter(function(L){return hubLevelOpen(L.n,next);}).length;
+    body=(S.scenarios.active?'<div class="callout"><b>Ticket #'+ticketNo(S.scenarios.active)+' is open.</b> Resolve it or leave it from the panel on the right before starting a mission. '+B("Go to the ticket","openLaptop",{sm:1,primary:1})+'</div>':"")+
       (alldone?'<div class="fin"><b>All levels complete.</b>You finished every mission and ticket. <button type="button" class="lnk" data-a="finish">View your summary</button></div>':"")+
-      '<div class="map"><b>Which tool for what</b><br>Active Directory: on-premises users, groups, computers, OUs, Group Policy, and directory sync.<br>Microsoft 365 admin center: people, licenses, mail forwarding and files.<br>Entra admin center: synced identity, sign-in security, MFA, roles, groups, and the MDM setting.<br>Intune admin center: laptops, policies, apps, Autopilot.<br>Exchange admin center: mailboxes and mail flow.<br>Windows laptop (virtual): setup, domain or Entra join, Command Prompt, Group Policy, and troubleshooting.</div>'+
-      lv.map(function(L){var lp=L.tot?Math.round(L.done/L.tot*100):0;
-        return '<section class="lvl card'+(L.complete?' done':'')+'" id="lvl-'+L.n+'" aria-label="Level '+L.n+'"><h3>Level '+L.n+': '+esc(L.name)+'<span class="ct">'+(L.complete?'Complete':L.done+' of '+L.tot+' steps')+'</span></h3><p>'+esc(L.d)+'</p><div class="meter" role="progressbar" aria-label="Level '+L.n+' progress" aria-valuenow="'+lp+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+lp+'%"></i></div>'+
-          L.ms.map(function(m){return learnMissionHtml(m,next);}).join("")+
-          (L.n===7?l7TicketsHtml():"")+(L.n===5?'<div class="callout"><b>Real-world tickets live in the ticket queue.</b> '+B("Go to ticket queue","ticketQueue",{sm:1,primary:1,d:{n:5}})+'</div>':"")+'</section>';}).join("");
+      '<div class="hbar"><span>'+nopen+' of '+lv.length+' levels open</span><span class="sp"></span>'+B("Expand all","hubAll",{sm:1,d:{v:"open"}})+B("Collapse all","hubAll",{sm:1,d:{v:"close"}})+'</div>'+
+      lv.map(function(L){return hubLevelHtml(L,next);}).join("");
   }
-  return '<div class="learn"><div class="lhead"><div><h2 class="ptitle">Learning Hub</h2><p class="psub">Guided missions that teach one tool at a time. Starting a mission opens the right place and pins its steps on the right.</p></div>'+
-    '<div class="lstats"><div class="stat"><span>Training</span><b>'+tp[0]+' of '+tp[1]+'</b><i>mission steps</i></div><div class="stat"><span>Tickets</span><b>'+kp[0]+' of '+kp[1]+'</b><button type="button" class="lnk" data-a="go" data-p="env" data-pg="map">Open ticket queue</button></div></div></div>'+
+  return '<div class="learn"><div class="lhead"><div class="lhl"><div><h2 class="ptitle">Learning Hub</h2><p class="psub">Guided missions that teach one tool at a time, and help-desk tickets to practice on. Open a level to see what is in it.</p></div>'+
+    '<div class="lstats"><div class="stat"><span>Training</span><b>'+tp[0]+' of '+tp[1]+'</b><i>mission steps</i></div><div class="stat"><span>Tickets</span><b>'+kp[0]+' of '+kp[1]+'</b><button type="button" class="lnk" data-a="levelGo" data-n="5" data-all="5,7">Open tickets</button></div></div></div>'+hubToolsHtml()+'</div>'+
     tabs([["path","Training path"],["tour","Introduction walk through"]],tab,"ltab")+body+'</div>';
 };
 /* Pinned mission steps, shown in the same right-hand dock as tickets. */

@@ -68,11 +68,11 @@ test("s29 printer: default printer, stuck spooler needs an administrator, then t
 });
 test("the hub and queue group Level 7 into Remote session and At the desk with a badge on every ticket",()=>{
   const w=lab();w.S.onboarded=true;w.A.go({p:"learn",pg:"path"});w.render();
-  const sec=w.document.querySelector("#lvl-7"),heads=[].map.call(sec.querySelectorAll(".l7g h4"),h=>h.textContent.replace(/\s+\(\d+\)/,""));
+  w.A.levelGo({n:"7"});w.render();const sec=w.document.querySelector("#lvl-7"),heads=[].map.call(sec.querySelectorAll(".hgh b"),h=>h.textContent.replace(/\s+\(\d+\)/,""));
   assert.equal(heads.join("|"),"Remote session|At the desk");
-  const rows=sec.querySelectorAll(".l7g .tk");assert.equal(rows.length,15);
+  const rows=sec.querySelectorAll(".hgrp .tk");assert.equal(rows.length,15);
   [].forEach.call(rows,r=>assert.match(r.textContent,/Remote session|At the desk/));
-  assert.equal(sec.querySelectorAll(".l7g")[0].querySelectorAll(".tk").length,10);
+  assert.equal(sec.querySelectorAll(".hgrp")[0].querySelectorAll(".tk").length,10);
   w.A.ticketQueue({n:7});w.A.go({p:"env",pg:"map"});w.render();
   const hs=[].map.call(w.document.querySelectorAll(".dock h5.tkm"),h=>h.textContent);assert.equal(hs.join("|"),"Remote session|At the desk");
 });
