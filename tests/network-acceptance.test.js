@@ -6,7 +6,7 @@ const test = require("node:test");
 const { JSDOM, VirtualConsole } = require("jsdom");
 
 const root = path.join(__dirname, "..");
-const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
+const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "fixit.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
 
 function boot() {
   const html = "<!doctype html><html><head></head><body data-portal=\"m365\"><div id=\"app\"></div><div id=\"intro\"></div>" +
@@ -135,5 +135,5 @@ test("8. a ticket resets cleanly and completion is saved like the others", funct
   assert.equal(w.S.scenarios.completed.s21, true, "completion survives leaving the ticket");
   assert.equal(w.ensureNet(w.D("d3")).mode, "dhcp", "the laptop is back to its normal network after leaving");
   const l7 = w.levelsView().find(function (L) { return L.n === 7; });
-  assert.equal(l7.done, 1); assert.equal(l7.tot, 7);
+  assert.equal(l7.done, 1); assert.equal(l7.tot, 15);
 });

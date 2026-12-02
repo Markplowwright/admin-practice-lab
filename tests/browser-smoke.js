@@ -5,7 +5,7 @@ const path = require("node:path");
 const { JSDOM, VirtualConsole } = require("jsdom");
 
 const root = path.join(__dirname, "..");
-const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
+const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "fixit.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
 
 function appHtml() {
   return "<!doctype html><html><head></head><body data-portal=\"m365\">" +
@@ -119,6 +119,17 @@ function completeScenario(w, id) {
   }
   if (id === "s14") {
     const dev = w.S.procure.devs[0]; const g = w.pImg(dev); g.bios.mode = "UEFI"; g.bios.sb = true; dev.stage = "imaged"; w.A.pAgent({ id: dev.id });
+  }
+  if (/^s(22|23|24|25|26|27|28|29)$/.test(id)) {
+    w.A.rJoin({ id: "d3" }); const f = w.D("d3").vm.fx; w.D("d3").vm.elev = true;
+    if (id === "s22") { w.A.fxOlOffline(); w.A.fxOlEmpty(); w.A.fxOlSend(); }
+    if (id === "s23") { w.A.fxExtDel({ n: "Shopping Helper Pro" }); w.A.fxHome({ v: "https://intranet.practice.local" }); w.A.fxEngine({ v: "Bing" }); w.A.fxAppDel({ n: "Free PDF Toolbar" }); }
+    if (id === "s24") { w.A.fxEnd({ n: "UpdateHelper.exe" }); w.A.fxStart({ n: "UpdateHelper" }); }
+    if (id === "s25") { w.A.fxClean({ k: "rb" }); w.A.fxClean({ k: "temp" }); }
+    if (id === "s26") { w.S.vmIn.mpath = "\\\\files01\\finance"; w.A.fxMap(); }
+    if (id === "s27") { w.A.fxOdResume(); w.A.fxOdFix({ id: "p1" }); }
+    if (id === "s28") { w.A.fxCredDel({ id: "c1" }); w.A.fxCredDel({ id: "c2" }); w.A.fxTeamsIn(); }
+    if (id === "s29") { w.A.fxDefault({ n: "Floor 2 Printer" }); w.A.fxSpool(); w.A.fxTest(); }
   }
   if (/^s(15|16|17|18|19|20|21)$/.test(id)) {
     const d = w.D("d3"), n = w.ensureNet(d), run = function (l) { return w.runCmd(d, l); };

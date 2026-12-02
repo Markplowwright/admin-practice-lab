@@ -6,7 +6,7 @@ const test = require("node:test");
 const { JSDOM, VirtualConsole } = require("jsdom");
 
 const root = path.join(__dirname, "..");
-const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
+const scripts = ["state.js", "ui.js", "rules.js", "ad.js", "entra.js", "m365.js", "exchange.js", "intune.js", "vm.js", "net.js", "netui.js", "fixit.js", "devmgr.js", "remote.js", "procure.js", "kb.js", "guide.js", "shell.js", "mobile.js", "render.js", "analytics.js"];
 
 function boot() {
   const html = "<!doctype html><html><head></head><body data-portal=\"m365\"><div id=\"app\"></div><div id=\"intro\"></div>" +
@@ -233,7 +233,7 @@ test("clicking map cards opens the matching tool", function () {
 test("with no ticket open the map has a ticket queue and Start opens that ticket", function () {
   const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render(); const d = w.document;
   assert.match(d.querySelector(".dock").textContent, /Ticket queue/);
-  assert.equal(d.querySelectorAll(".dock .tk").length, 21);
+  assert.equal(d.querySelectorAll(".dock .tk").length, 29);
   assert.ok(d.body.classList.contains("dock-open"));
   d.querySelector('.dock [data-a="startScenario"][data-id="s3"]').click();
   assert.equal(w.S.scenarios.active, "s3");
@@ -281,9 +281,9 @@ test("Learn replaces the Missions and guide panel", function () {
   w.A.go({ p: "learn", pg: "path" }); w.render();
   assert.match(d.querySelector("#main").textContent, /Training path/);
   assert.match(d.querySelector("#main").textContent, /0 of 73/);
-  assert.match(d.querySelector("#main").textContent, /0 of 21/);
+  assert.match(d.querySelector("#main").textContent, /0 of 29/);
   assert.equal(d.querySelectorAll(".learn .lvl").length, 7);
-  assert.equal(d.querySelector(".learn [data-a=\"startMission\"]").disabled, false);
+  assert.equal(d.querySelector(".learn [data-a=\"startMission\"]").disabled, false, "the first level is open by default");
 });
 
 test("starting a mission pins its steps in the dock and Leave mission clears it", function () {
@@ -678,13 +678,13 @@ test("Level 7 buttons: a pinned mission no longer hides the ticket queue", funct
   w.A.go({ p: "learn", pg: "path" }); w.render();
   const sec = w.document.querySelector("#lvl-7");
   assert.ok(sec, "Level 7 section has an id to scroll to");
-  assert.equal(sec.querySelectorAll("[data-a=\"startNetTicket\"]").length, 7);
+  assert.equal(sec.querySelectorAll("[data-a=\"startNetTicket\"]").length, 15);
   w.A.ticketQueue({ n: 7 }); w.render();
   assert.equal(w.S.mission, null);
   assert.equal(w.document.querySelector(".dock").getAttribute("aria-label"), "Ticket queue");
   assert.match(w.document.querySelector("#tkl7").textContent, /Level 7: Interview practice/);
   assert.match(w.document.querySelector("#tkl5").textContent, /Level 5: Hybrid identity/);
-  assert.equal(w.document.querySelectorAll(".dock .tk").length, 21);
+  assert.equal(w.document.querySelectorAll(".dock .tk").length, 29);
 });
 
 test("starting a Level 7 ticket opens the spare laptop with the ticket pinned and the map outlines it", function () {
@@ -701,11 +701,23 @@ test("start page: every level card opens the right level, the tickets card opens
   const cards = Array.from(w.document.querySelectorAll(".scards button.scard"));
   assert.equal(cards.length, 6);
   assert.deepEqual(cards.map(function (c) { return c.getAttribute("data-a") + ":" + (c.getAttribute("data-n") || ""); }),
-    ["levelGo:1", "levelGo:4", "levelGo:5", "levelGo:6", "levelGo:7", "ticketQueue:"]);
+    ["levelGo:1", "levelGo:4", "levelGo:5", "levelGo:6", "levelGo:7", "levelGo:5"]);
   w.A.levelGo({ n: "7" }); w.render();
   assert.equal(w.S.portal, "learn");
   assert.match(w.document.querySelector("h2.ptitle").textContent, /Learning Hub/);
   assert.ok(w.document.querySelector("#lvl-7"));
+  const all = function (c) { return c.getAttribute("data-all") || ""; };
+  assert.deepEqual(cards.map(all), ["1,2,3", "", "", "", "", "5,7"]);
+  w.A.levelGo({ n: "1", all: "1,2,3" }); w.render();
+  assert.deepEqual([1,2,3,4,5,6,7].map(function (n) { return w.document.querySelector("#lvl-" + n).classList.contains("open"); }), [true,true,true,false,false,false,false]);
+  w.A.levelGo({ n: "5", all: "5,7" }); w.render();
+  assert.deepEqual([5,7,1].map(function (n) { return w.document.querySelector("#lvl-" + n).classList.contains("open"); }), [true,true,false]);
+  assert.equal(w.document.querySelectorAll("#lvl-5 .hgrp.open").length, 2, "Missions and Tickets groups open");
+  assert.equal(w.document.querySelectorAll("#lvl-7 .hgrp.open").length, 2, "Remote session and At the desk open");
+  assert.equal(w.document.querySelectorAll("#lvl-2 .hgrp").length, 0, "missions-only levels have no extra group");
+  w.A.hubLevel({ n: "5" }); w.render(); assert.equal(w.document.querySelector("#lvl-5").classList.contains("open"), false);
+  w.A.hubAll({ v: "open" }); w.render(); assert.equal(w.document.querySelectorAll(".learn .lvl.open").length, 7);
+  w.A.hubAll({ v: "close" }); w.render(); assert.equal(w.document.querySelectorAll(".learn .lvl.open").length, 0);
   w.S.mission = "x"; w.A.ticketQueue(); w.render();
   assert.equal(w.S.portal, "env");
   assert.equal(w.document.querySelector(".dock").getAttribute("aria-label"), "Ticket queue");
@@ -718,6 +730,80 @@ test("phone view: Learning Hub name and the Level 7 tickets are listed under Lev
   assert.match(w.phHome(), /Learning Hub/);
   const html = w.phLearn();
   assert.match(html, /Level 7: Interview practice/);
-  assert.equal((html.match(/data-s="tickets"/g) || []).length, 7);
+  assert.equal((html.match(/data-s="tickets"/g) || []).length, 15);
   assert.match(html, /#1054 /);
 });
+
+test("every Level 7 ticket takes you to where its work happens, whichever way it is started", function () {
+  const remote = { s19: 1, s20: 1 };
+  ["s15", "s16", "s17", "s18", "s19", "s20", "s21"].forEach(function (id) {
+    ["startScenario", "startNetTicket"].forEach(function (how) {
+      const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render();
+      w.A[how]({ id: id }); w.render();
+      if (remote[id]) { assert.equal(w.S.portal, "remote", id + " via " + how); assert.equal(w.S.page, "console"); assert.equal(w.S.remote.sel, "d3"); }
+      else { assert.equal(w.S.portal, "vm", id + " via " + how); assert.equal(w.S.page, "d3"); assert.ok(w.document.querySelector(".vm"), id + " shows the laptop screen"); }
+      w.A.resetScenario(); w.render();
+      assert.equal(w.S.portal, remote[id] ? "remote" : "vm", id + " stays in place after Reset this ticket");
+    });
+  });
+  const w = boot(); w.S.onboarded = true; w.S.portal = "env"; w.S.page = "map"; w.render();
+  w.A.startScenario({ id: "s1" }); w.render();
+  assert.equal(w.S.portal, "env", "older tickets are unchanged");
+});
+
+test("Level 7 laptops belong to a named user: desk visit, remote session and admin prompt", function () {
+  const w = boot(); w.S.onboarded = true;
+  /* desk visit: Priya is signed in, standard user, machine is PRIYA-LT01 and offline in the remote tool */
+  w.A.startScenario({ id: "s16" }); w.render();
+  const d = w.D("d3");
+  assert.equal(d.name, "PRIYA-LT01"); assert.equal(d.vm.cur.name, "Priya"); assert.equal(d.vm.stage, "desktop");
+  assert.match(w.document.querySelector(".casebar").textContent, /At Priya Shah's desk/);
+  assert.match(w.document.querySelector(".dock .where").textContent, /cannot remote in/);
+  const m = w.rMach("d3"); assert.equal(m.name, "PRIYA-LT01"); assert.equal(m.online, false);
+  w.A.rJoin({ id: "d3" }); assert.equal(w.R().sess, null, "an offline laptop cannot be joined");
+  /* standard user cannot release; the admin prompt approves with LocalAdmin */
+  w.A.vmOpen({ app: "terminal" }); w.render();
+  w.S.vmIn.cmdin = "ipconfig /release"; w.A.vmCmd();
+  assert.match(d.vm.cmd.join("\n"), /requires elevation/);
+  w.A.vmRunAs(); w.render(); assert.ok(w.document.querySelector(".uacdlg"), "UAC prompt shows");
+  w.S.vmIn.uacuser = "LocalAdmin"; w.S.vmIn.uacpw = "wrong"; w.A.vmUacOk(); assert.ok(d.vm.uac.err, "wrong password refused");
+  w.S.vmIn.uacpw = "Practice#2026"; w.A.vmUacOk(); assert.equal(d.vm.elev, true); assert.equal(d.vm.uac, null);
+  w.S.vmIn.cmdin = "ipconfig /release"; w.A.vmCmd();
+  assert.doesNotMatch(d.vm.cmd.slice(-8).join("\n"), /requires elevation/);
+  /* network settings and Device Manager also ask */
+  w.A.startScenario({ id: "s21" }); w.render();
+  const d2 = w.D("d3"); assert.equal(d2.vm.elev, undefined);
+  w.A.vmOpen({ app: "ncpa" }); w.render(); w.A.ncSel({ id: "wifi" }); w.A.ncProps(); w.A.ncIpv4(); w.S.vmIn.gw = "192.168.20.1"; w.A.ncOk(); w.render();
+  assert.ok(w.document.querySelector(".uacdlg"), "changing IPv4 settings asks for an administrator");
+  /* remote ticket: Alex's laptop is online in the tool, Join shows the real laptop screen inside the session */
+  w.A.startScenario({ id: "s19" }); w.render();
+  assert.equal(w.S.portal, "remote");
+  const am = w.rMach("d3"); assert.equal(am.name, "ALEX-LT01"); assert.equal(am.online, true); assert.equal(am.user, "Alex Kim");
+  w.A.rJoin({ id: "d3" }); w.render();
+  assert.equal(w.S.page, "session"); assert.ok(w.document.querySelector(".remotelap .vm"), "session window shows the laptop screen");
+  assert.equal(w.curDev().name, "ALEX-LT01");
+  assert.match(w.document.querySelector(".rsbar").textContent, /Alex Kim signed in/);
+  /* sleep drops the network on this ticket, and the session shows the dropped connection */
+  w.A.vmStart(); w.A.vmSleep(); w.render();
+  assert.ok(w.document.querySelector(".rlost"), "Connection lost shown");
+  w.A.rCallUser(); w.render();
+  assert.equal(w.S.page, "console"); assert.equal(w.R().sess, null);
+});
+
+
+test("Level 7: the ticket says where to work, the button gets you there, and Start switches tickets", function () {
+  const w = boot(); w.S.onboarded = true;
+  w.A.startScenario({ id: "s15" }); w.A.go({ p: "env", pg: "map" }); w.render();
+  assert.match(w.document.querySelector(".dock .where").textContent, /spare laptop/);
+  w.document.querySelector('.dock .where button[data-a="openLaptop"]').click(); w.render();
+  assert.equal(w.S.portal, "vm"); assert.equal(w.S.page, "d3");
+  assert.match(w.document.querySelector(".dock .where").textContent, /You are there now/);
+  w.A.go({ p: "learn", pg: "path" }); w.render();
+  const sec = w.document.querySelector("#lvl-7");
+  assert.equal(sec.querySelectorAll("button[disabled]").length, 0, "no greyed out Start buttons");
+  assert.ok(sec.querySelector('button[data-a="openLaptop"]'), "open ticket offers a way back to its work");
+  sec.querySelector('button[data-a="startNetTicket"][data-id="s16"]').click(); w.render();
+  assert.equal(w.S.scenarios.active, "s16"); assert.equal(w.S.page, "d3");
+  assert.equal(w.document.querySelector(".dock h3").textContent.slice(0, 7), "Address");
+});
+

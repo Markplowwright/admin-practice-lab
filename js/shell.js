@@ -100,11 +100,22 @@ function ticketNo(id){return 1039+parseInt(id.slice(1),10);}
 function pickerDock(){
   var h='<aside class="dock" aria-label="Ticket queue"><div class="dtop"><b>Ticket queue</b><span>'+SCENARIOS.filter(function(x){return S.scenarios.completed[x.id];}).length+' of '+SCENARIOS.length+' resolved</span></div>'+
     '<p class="dq">Pick a ticket to work. Each one is isolated, so your main lab progress is never changed.</p>';
-  var lastLv=0;
-  SCENARIOS.forEach(function(x){var done=!!S.scenarios.completed[x.id],lv=x.lvl||5;
-    if(lv!==lastLv){lastLv=lv;h+='<h4 class="tkl" id="tkl'+lv+'">Level '+lv+': '+esc(LEVELS.filter(function(L){return L.n===lv;})[0].name)+'</h4>';}
-    h+='<div class="tk"><div class="tkh"><b>#'+ticketNo(x.id)+' '+esc(x.title)+'</b></div><div class="tkb">'+badge(x.difficulty,x.difficulty==="Hard"?"bad":x.difficulty==="Medium"?"warn":"ok")+(done?badge("Resolved","ok"):"")+'</div><p>'+esc(x.ticket)+'</p>'+B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,d:{id:x.id}})+'</div>';});
+  var lastLv=0,lastMode="",l7=SCENARIOS.filter(function(x){return x.lvl===7;}),ordered=SCENARIOS.filter(function(x){return x.lvl!==7;}).concat(l7.filter(function(x){return netModeLabel(x.id)==="Remote session";}),l7.filter(function(x){return netModeLabel(x.id)!=="Remote session";}));
+  ordered.forEach(function(x){var done=!!S.scenarios.completed[x.id],lv=x.lvl||5;
+    if(lv!==lastLv){lastLv=lv;lastMode="";h+='<h4 class="tkl" id="tkl'+lv+'">Level '+lv+': '+esc(LEVELS.filter(function(L){return L.n===lv;})[0].name)+'</h4>';}
+    var mode=lv===7&&typeof netModeLabel==="function"?netModeLabel(x.id):"";
+    if(mode&&mode!==lastMode){lastMode=mode;h+='<h5 class="tkm">'+esc(mode)+'</h5>';}
+    h+='<div class="tk"><div class="tkh"><b>#'+ticketNo(x.id)+' '+esc(x.title)+'</b></div><div class="tkb">'+badge(x.difficulty,x.difficulty==="Hard"?"bad":x.difficulty==="Medium"?"warn":"ok")+(mode?badge(mode,"info"):"")+(done?badge("Resolved","ok"):"")+'</div><p>'+esc(x.ticket)+'</p>'+B(done?"Practice again":"Start ticket","startScenario",{sm:1,primary:!done,d:{id:x.id}})+'</div>';});
   return h+'</aside>';
+}
+/* Interview practice tickets happen on the spare laptop, so say so and give a one-click way there. */
+function netWhere(id){
+  if(typeof NET_TICKETS==="undefined"||NET_TICKETS.indexOf(id)<0){return "";}
+  var c=NET_CASES[id],on=c.mode==="remote"?(S.portal==="remote"):(S.portal==="vm"&&S.page==="d3"),t,x,btn;
+  if(c.mode==="remote"){t="Where to work: remote session";x="Open the remote support tool, find "+c.pc+" ("+c.who+") and press Join. If the tool shows it offline, you cannot remote in. Talk the user through it or go to their desk.";btn="Open remote support";}
+  else if(c.mode==="desk"){t="Where to work: at "+c.who+"'s desk";x=c.first+"'s laptop ("+c.pc+") has no working network, so you cannot remote in. Sit at it with "+c.first+" signed in. For admin changes Windows asks for LocalAdmin (password under Practice notes).";btn="Go to the desk";}
+  else{t="Where to work: the spare laptop";x="This is the spare laptop on your bench"+(c.who?" ("+c.who+" returned it)":"")+". Sign in as LocalAdmin. The password is under Practice notes.";btn="Open the laptop";}
+  return '<div class="where"><b>'+esc(t)+'</b><span>'+esc(x)+'</span>'+(on?'<em>You are there now.</em>':B(btn,"openLaptop",{sm:1,primary:1}))+'</div>';
 }
 function ticketDock(){
   var id=S.scenarios.active;
@@ -112,7 +123,7 @@ function ticketDock(){
   if(!id){var rq=pReqDock();return S.portal==="env"?pickerDock().replace(/<\/aside>$/,rq+"</aside>"):(S.portal==="procure"&&rq?'<aside class="dock" aria-label="Requests">'+rq+'</aside>':"");}
   var s=SCENARIOS.filter(function(x){return x.id===id;})[0],steps=scenarioSteps(id),done=!!S.scenarios.completed[id];
   var open=steps.filter(function(x){return !x[1];}),h='<aside class="dock" aria-label="Ticket"><div class="dtop"><b>Ticket #'+ticketNo(id)+'</b>'+badge(s.difficulty,s.difficulty==="Hard"?"bad":s.difficulty==="Medium"?"warn":"ok")+badge(done?"Resolved":"Open",done?"ok":"info")+'</div>'+
-    '<h3>'+esc(s.title)+'</h3><p class="dq">'+esc(s.ticket)+'</p><div class="dh">Done when</div><ul class="dl">'+steps.map(function(x){return '<li class="'+(x[1]?'on':'')+'"><i aria-hidden="true">'+(x[1]?"&#10003;":"")+'</i><span>'+esc(x[0])+'</span></li>';}).join("")+'</ul>';
+    '<h3>'+esc(s.title)+'</h3><p class="dq">'+esc(s.ticket)+'</p>'+netWhere(id)+'<div class="dh">Done when</div><ul class="dl">'+steps.map(function(x){return '<li class="'+(x[1]?'on':'')+'"><i aria-hidden="true">'+(x[1]?"&#10003;":"")+'</i><span>'+esc(x[0])+'</span></li>';}).join("")+'</ul>';
   if(!done&&open.length){h+='<div class="dn"><b>Next up</b>'+esc(open[0][0])+'</div>';}
   if(!done&&S.scenarios.hint[id]){h+='<div class="msg">'+esc(s.hint)+'</div>';}
   if(!done&&dockMsg&&open.length){h+='<div class="msg warn">'+esc(dockMsg)+'</div>';}
@@ -146,21 +157,22 @@ function startHtml(){
   var primary=pr[0]>0&&m?'<button type="button" class="sbtn primary" data-a="introStart">Continue: '+esc(m.t)+'</button>':'<button type="button" class="sbtn primary" data-a="introStart">Start Level 1</button>';
   var resume=sc?'<button type="button" class="sbtn" data-a="go" data-p="env" data-pg="map">Resume ticket #'+ticketNo(sc.id)+': '+esc(sc.title)+'</button>':'<button type="button" class="sbtn" data-a="go" data-p="env" data-pg="map">Open the environment</button>';
   function card(k,t,x,act){return '<button type="button" class="scard link" '+act+'><div class="sk">'+esc(k)+'</div><b>'+esc(t)+'</b><span>'+esc(x)+'</span></button>';}
-  function lvl(n){return 'data-a="levelGo" data-n="'+n+'"';}
+  function lvl(n,all){return 'data-a="levelGo" data-n="'+n+'"'+(all?' data-all="'+all+'"':'');}
   return '<div class="start"><div class="sbar"><b>Admin Practice Lab</b><nav><button type="button" data-a="go" data-p="env" data-pg="map">Environment</button><button type="button" data-a="guide-open">Learning Hub</button><button type="button" data-a="go" data-p="env" data-pg="map">Scenarios</button><button type="button" data-a="go" data-p="tools" data-pg="links">Toolkit</button><button type="button" data-a="theme" aria-label="Change theme" data-spot="Theme">'+themeLabel()+'</button></nav></div>'+
    '<div class="sbody"><h1>Learn hybrid IT administration by doing it.</h1><p class="slead">A free practice workstation with Active Directory, Microsoft 365, Entra, Intune and Exchange wired together. Work real tickets. Nothing real to break.</p>'+
    '<div class="sact">'+primary+resume+'<button type="button" class="sbtn link" data-a="startTour">Take the walk through</button></div>'+
-   '<div class="scards">'+card("Levels 1 to 3","Microsoft 365 admin","Onboarding, offboarding, compromised accounts and MFA.",lvl(1))+card("Level 4","Intune and laptops","Autopilot, BitLocker, apps, and joining a laptop by hand.",lvl(4))+card("Level 5","Hybrid identity","Remote into DC01: AD, sync, Group Policy and hybrid join.",lvl(5))+card("Level 6","Procurement and imaging","Order a laptop or desktop, image it by USB or PXE, use the BIOS, Autopilot.",lvl(6))+card("Level 7","Interview practice","Windows networking: IP, DHCP, DNS, drivers and escalation notes.",lvl(7))+card(SCENARIOS.length+" tickets","Help desk scenarios","Lockouts, trust failures, network faults. Isolated from your lab.",'data-a="ticketQueue"')+'</div>'+
+   '<div class="scards">'+card("Levels 1 to 3","Microsoft 365 admin","Onboarding, offboarding, compromised accounts and MFA.",lvl(1,"1,2,3"))+card("Level 4","Intune and laptops","Autopilot, BitLocker, apps, and joining a laptop by hand.",lvl(4))+card("Level 5","Hybrid identity","Remote into DC01: AD, sync, Group Policy and hybrid join.",lvl(5))+card("Level 6","Procurement and imaging","Order a laptop or desktop, image it by USB or PXE, use the BIOS, Autopilot.",lvl(6))+card("Level 7","Interview practice","15 help-desk scenarios: Windows networking, Outlook, printers and more, by remote session or at the desk.",lvl(7))+card(SCENARIOS.length+" tickets","Help desk scenarios","Lockouts, trust failures, network faults. Isolated from your lab.",lvl(5,"5,7"))+'</div>'+
    '<div class="srow2"><button type="button" class="scard link" data-a="go" data-p="tools" data-pg="links"><b>Toolkit</b><span>Links to the real tools: MXToolbox, IP lookup, message header analyzer and more.</span></button><button type="button" class="scard link" data-a="go" data-p="kb" data-pg="home"><b>Knowledge base</b><span>Searchable how-to articles. The write-up for each ticket opens once you resolve it.</span></button></div></div>'+
    '<div class="sdisc">A learning simulator. Not affiliated with Microsoft, Jamf or Google. All users, passwords and domains are fake. Progress is saved in this browser only.</div></div>';
 }
 PAGES["start.home"]=function(){return "";};
 A.ttab=function(d){S.toolTab=d.t;};
 function scrollToId(id){setTimeout(function(){var e=document.getElementById(id);if(e&&e.scrollIntoView){e.scrollIntoView({block:"start"});}},0);}
-A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;scrollToId("lvl-"+d.n);};
+A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";hubOpenLevels(String(d.all||d.n).split(",").map(Number));resetNav();navReset=true;scrollToId("lvl-"+d.n);};
 /* Opens the ticket queue. A pinned mission would otherwise keep its own panel on the right, so it is unpinned first. */
 A.ticketQueue=function(d){S.mission=null;S.portal="env";S.page="map";resetNav();navReset=true;if(d&&d.n){scrollToId("tkl"+d.n);}};
-A.startNetTicket=function(d){A.startScenario({id:d.id});S.portal="vm";S.page="d3";resetNav();navReset=true;};
+A.startNetTicket=function(d){A.startScenario({id:d.id});};
+A.openLaptop=function(){var id=S.scenarios.active;resetNav();if(id&&NET_TICKETS.indexOf(id)>-1){netGoToTicket(id);}else{S.portal="vm";S.page="d3";}navReset=true;};
 A["guide-open"]=function(){S.portal="learn";S.page="path";S.learnTab="path";resetNav();navReset=true;};
 function themeChoice(){var c=document.documentElement.getAttribute("data-theme-choice");return c==="light"||c==="dark"?c:"auto";}
 function themeLabel(){var c=themeChoice();return c==="auto"?"Theme: Auto":c==="light"?"Theme: Light":"Theme: Dark";}
