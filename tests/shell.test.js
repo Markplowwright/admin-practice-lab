@@ -819,3 +819,15 @@ test("opening or closing a hub level keeps the scroll position of the content ar
   assert.match(css, /\.learn \.lmain\{max-width:880px\}/, "the tabs and levels keep their own width");
   assert.ok(w.document.querySelector(".learn > .lmain > #lvl-1"), "levels sit inside the narrower column");
 });
+
+test("a first-time visitor who clicks a level card goes to that level, not the welcome screen", function () {
+  ["1", "4", "5", "6", "7"].forEach(function (n) {
+    const w = boot(); w.S.portal = "start"; w.S.page = "home"; w.render();
+    assert.equal(w.S.onboarded, false, "a new visitor has not been through the welcome screen");
+    w.document.querySelector('button.scard[data-n="' + n + '"]').click();
+    assert.equal(w.S.portal, "learn");
+    assert.equal(w.S.onboarded, true);
+    assert.equal(w.document.getElementById("intro").querySelector(".introwrap"), null, "no welcome overlay over Level " + n);
+    assert.ok(w.document.querySelector("#lvl-" + n).classList.contains("open"), "Level " + n + " is open");
+  });
+});
