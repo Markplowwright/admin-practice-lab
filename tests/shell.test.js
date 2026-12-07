@@ -819,3 +819,24 @@ test("opening or closing a hub level keeps the scroll position of the content ar
   assert.match(css, /\.learn \.lmain\{max-width:880px\}/, "the tabs and levels keep their own width");
   assert.ok(w.document.querySelector(".learn > .lmain > #lvl-1"), "levels sit inside the narrower column");
 });
+
+test("Learn why I built this opens the welcome page from the start page, with a clear way back", function () {
+  const w = boot(); w.S.onboarded = true; w.S.portal = "start"; w.S.page = "home"; w.render();
+  const b = w.document.querySelector('.sact [data-a="whyBuilt"]');
+  assert.ok(b, "the start page has the button"); assert.match(b.textContent, /Learn why I built this/);
+  b.click();
+  assert.equal(w.S.portal, "start", "stays on the start page underneath");
+  assert.ok(w.document.querySelector("#intro .welcome"), "the welcome page is showing");
+  assert.match(w.document.querySelector("#intro .wwhy").textContent, /Why I built this/);
+  const back = w.document.querySelector('#intro [data-a="whyHome"]');
+  assert.ok(back, "Back to the start page is on the welcome page"); assert.match(back.textContent, /Back to the start page/);
+  back.click();
+  assert.equal(w.document.querySelector("#intro .welcome"), null);
+  assert.equal(w.S.portal, "start");
+  assert.ok(w.document.querySelector(".start .sbody"), "the real landing page is showing");
+  w.A.whyBuilt(); w.render(); w.A.introNext(); w.render(); w.A.introSkip(); w.render();
+  assert.equal(w.document.querySelector("#intro .introwrap"), null, "Skip in the tour also returns to the start page");
+  assert.equal(w.S.portal, "start");
+  w.A.whyBuilt(); w.render(); w.A.introNext(); w.A.introNext(); w.A.introNext(); w.render();
+  assert.ok(w.document.querySelector('#intro [data-a="whyHome"]'), "the last tour step also offers the way back");
+});

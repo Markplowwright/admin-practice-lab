@@ -22,10 +22,12 @@ A.resetLab=function(){openModal("Reset the lab?","<p>This restores every user, g
 A.tour=function(){S.onboarded=false;S.intro=0;};
 A.introNext=function(){S.intro=Math.min(INTRO_STEPS-1,(S.intro||0)+1);};
 A.introBack=function(){S.intro=Math.max(0,(S.intro||0)-1);};
-A.introSkip=function(){S.onboarded=true;};
+A.introSkip=function(){if(S.why){S.why=false;return;}S.onboarded=true;};
+A.whyBuilt=function(){S.why=true;S.intro=0;};
+A.whyHome=function(){S.why=false;S.onboarded=true;S.portal="start";S.page="home";resetNav();navReset=true;};
 A.introStart=function(){
   var m=nextMission(levelsView());
-  S.onboarded=true;
+  S.onboarded=true;S.why=false;
   if(m){S.mission=m.t;var st=firstOpenStep(m),w=st[2];S.portal=w[0];S.page=w[1];resetNav();navReset=true;}
 };
 A.finish=function(){S.finishSeen=false;};
@@ -85,7 +87,7 @@ function render(){
   lv.forEach(function(L){var i=S.lvlDone.indexOf(L.n);if(L.complete&&i<0){S.lvlDone.push(L.n);fresh=L;}if(!L.complete&&i>-1){S.lvlDone.splice(i,1);}});
   if(fresh&&S.onboarded){toast("Level "+fresh.n+" complete: "+fresh.name+".");}
   var allDone=lv.every(function(L){return L.complete;}),ov=$("#intro"),app=$("#app");
-  if(!S.onboarded&&S.portal!=="start"){ov.innerHTML=introHtml();}
+  if((!S.onboarded&&S.portal!=="start")||S.why){ov.innerHTML=introHtml();}
   else if(allDone&&!S.finishSeen){ov.innerHTML=finishHtml();}
   else{ov.innerHTML="";}
   if(ov.innerHTML){app.setAttribute("inert","");var pb=ov.querySelector(".btn.primary");if(pb&&!ov.contains(document.activeElement)){try{pb.focus({preventScroll:true});}catch(e){pb.focus();}}}
@@ -151,7 +153,7 @@ document.addEventListener("change",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key==="Enter"&&e.target.hasAttribute&&e.target.hasAttribute("data-enter")){var fn=A[e.target.getAttribute("data-enter")];if(fn){e.preventDefault();fn({},e.target);render();}return;}
   if(e.key!=="Escape"){return;}
-  if(!$("#modal").hidden){closeModal();}else if(popFor){hidePop();}else if(!S.onboarded){A.introSkip();render();}else if(!$("#intro").hidden&&$("#intro").firstChild){A.finishClose();render();}else if(S.fly){S.fly=null;render();}
+  if(!$("#modal").hidden){closeModal();}else if(popFor){hidePop();}else if(S.why||!S.onboarded){A.introSkip();render();}else if(!$("#intro").hidden&&$("#intro").firstChild){A.finishClose();render();}else if(S.fly){S.fly=null;render();}
 });
 window.addEventListener("scroll",function(){if(popFor){hidePop();}},true);
 window.addEventListener("resize",fitLaptop);
@@ -160,6 +162,7 @@ window.addEventListener("resize",function(){var p=phoneMode();if(p!==lastPhone){
 /* Saved labs from before the tour existed: add the new fields, and don't show the tour to someone who already has progress. */
 if(S.lvlDone===undefined){S.lvlDone=levelsView().filter(function(L){return L.complete;}).map(function(L){return L.n;});}
 if(S.intro===undefined){S.intro=0;}
+S.why=false;
 if(S.finishSeen===undefined){S.finishSeen=false;}
 if(S.onboarded===undefined){S.onboarded=progress()[0]>0;S.finishSeen=levelsView().every(function(L){return L.complete;});}
 S.portal="start";S.page="home";S.sel=null;S.wiz=null;S.fly=null;
