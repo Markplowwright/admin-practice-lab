@@ -491,11 +491,11 @@ function welcomeHtml(){
   ];
   var pd={1:"Prepare the tenant, onboard a new hire, license by group.",2:"Cut access in the right order and shrink admin rights.",3:"Close every door on a hacked account, then require MFA.",4:"Encryption, apps, and joining laptops to Entra and Intune.",5:"Active Directory, synchronization, Group Policy, hybrid join, and real help-desk tickets."};
   return '<div class="welcome" role="dialog" aria-modal="true" aria-labelledby="wT">'+
-    '<div class="whero">'+(fresh?'':'<button type="button" class="wx2" data-a="introSkip" aria-label="Close the introduction">'+ico("x")+'</button>')+
+    '<div class="whero">'+(fresh&&!S.why?'':'<button type="button" class="wx2" data-a="introSkip" aria-label="Close the introduction">'+ico("x")+'</button>')+
       '<div class="wi"><span class="wbadge">Free practice lab</span><h1 id="wT">Learn hybrid IT administration by doing it</h1>'+
       '<p>Practice Active Directory, Microsoft 365, Entra ID, Intune and Exchange in a connected hybrid-identity simulator. No sign-up, nothing to install, and nothing real to break.</p>'+
       '<div class="wcta"><button type="button" class="btn primary big" data-a="introNext">Take the 3-minute tour</button>'+
-      (fresh?'<button type="button" class="btn ghost big" data-a="introStart">Skip, start Level 1</button>':'<button type="button" class="btn ghost big" data-a="introSkip">Back to the lab</button>')+'</div>'+
+      (S.why?'<button type="button" class="btn ghost big" data-a="whyHome">Back to the start page</button>':fresh?'<button type="button" class="btn ghost big" data-a="introStart">Skip, start Level 1</button>':'<button type="button" class="btn ghost big" data-a="introSkip">Back to the lab</button>')+'</div>'+
       '<ul class="wstats"><li><b>'+lv.length+'</b>levels</li><li><b>'+nm+'</b>missions</li><li><b>'+pr[1]+'</b>guided steps</li></ul></div></div>'+
     '<div class="wbody">'+
       '<div class="wcards">'+cards.map(function(c){return '<div class="wcard">'+ico(c[0])+'<h2>'+esc(c[1])+'</h2><p>'+esc(c[2])+'</p></div>';}).join("")+'</div>'+
@@ -504,7 +504,7 @@ function welcomeHtml(){
         '<p>Hi, I\'m Mark. When I was learning Microsoft 365 admin work, I kept having to use YouTube to figure out how to do things. I wanted somewhere I could just practice, so I built this to help myself.</p>'+
         '<p>Then I realized that if I had this trouble, a lot of other people must have it too. So I made it free for anyone who is learning the same things.</p></blockquote>'+
         '<p class="wby">Built by Mark. <a href="https://github.com/Markplowwright/admin-practice-lab" target="_blank" rel="noopener">See the project on GitHub</a></p></section>'+
-      '<p class="wfoot">This is a learning simulator, not affiliated with or endorsed by Microsoft. Everything in it is fake data. You can come back to this page any time with the Introduction walk through button at the top.</p>'+
+      '<p class="wfoot">This is a learning simulator, not affiliated with or endorsed by Microsoft. Everything in it is fake data. You can come back to this page any time with the Learn why I built this button on the start page.</p>'+
     '</div></div>';
 }
 function introHtml(){
@@ -522,7 +522,7 @@ function introHtml(){
   }else{
     var fresh=progress()[0]===0;
     h='<h2 id="introT">Your learning path</h2><ul class="pl">'+lv.map(function(L){return '<li><b>Level '+L.n+': '+esc(L.name)+'</b> ('+L.ms.length+(L.ms.length===1?' mission':' missions')+')<br><span class="small">'+esc(L.d)+'</span></li>';}).join("")+'</ul>'+(next?'<p>'+(fresh?'First up':'Next up')+': <b>'+esc(next.t)+'</b>. '+esc(next.w)+'</p>':'')+'<p class="small">Coming from Jamf or Google Admin? The guide has a Jamf / Google tab that translates the ideas.</p>';
-    btns='<span class="sp"></span><button type="button" class="btn" data-a="introBack">Back</button>'+(fresh?'<button type="button" class="btn primary" data-a="introStart">Start Level 1</button>':'<button type="button" class="btn primary" data-a="introStart">Continue where I left off</button>');
+    btns=(S.why?'<button type="button" class="btn link" data-a="whyHome">Back to the start page</button>':'')+'<span class="sp"></span><button type="button" class="btn" data-a="introBack">Back</button>'+(fresh?'<button type="button" class="btn primary" data-a="introStart">Start Level 1</button>':'<button type="button" class="btn primary" data-a="introStart">Continue where I left off</button>');
   }
   return '<div class="introwrap"><div class="intro'+(n===1?' compact':'')+'" role="dialog" aria-modal="true" aria-labelledby="introT"><div class="stp">Step '+n+' of '+(INTRO_STEPS-1)+'</div>'+dots(n)+h+'<div class="btnrow">'+btns+'</div></div></div>';
 }
