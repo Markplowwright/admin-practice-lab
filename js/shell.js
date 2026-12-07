@@ -168,7 +168,7 @@ function startHtml(){
 PAGES["start.home"]=function(){return "";};
 A.ttab=function(d){S.toolTab=d.t;};
 function scrollToId(id){setTimeout(function(){var e=document.getElementById(id);if(e&&e.scrollIntoView){e.scrollIntoView({block:"start"});}},0);}
-A.levelGo=function(d){S.portal="learn";S.page="path";S.learnTab="path";hubOpenLevels(String(d.all||d.n).split(",").map(Number));resetNav();navReset=true;scrollToId("lvl-"+d.n);};
+A.levelGo=function(d){S.onboarded=true;S.portal="learn";S.page="path";S.learnTab="path";hubOpenLevels(String(d.all||d.n).split(",").map(Number));resetNav();navReset=true;scrollToId("lvl-"+d.n);};
 /* Opens the ticket queue. A pinned mission would otherwise keep its own panel on the right, so it is unpinned first. */
 A.ticketQueue=function(d){S.mission=null;S.portal="env";S.page="map";resetNav();navReset=true;if(d&&d.n){scrollToId("tkl"+d.n);}};
 A.startNetTicket=function(d){A.startScenario({id:d.id});};
