@@ -161,7 +161,10 @@ Settings > Pages > Source: **Deploy from a branch** > Branch: `main`, folder `/ 
 | `js/guide.js` | Lab guide, welcome page, and tour |
 | `js/render.js` | Drawing the page and handling clicks |
 | `tests/rules.test.js` | Checks for ids, licenses, enrollment, and mission steps |
-| `LICENSE` | MIT |
+
+## License
+
+© 2026 Mark Plowright. All rights reserved.
 
 ## Disclaimer
 
